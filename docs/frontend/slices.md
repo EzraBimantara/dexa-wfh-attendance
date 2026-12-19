@@ -3,9 +3,11 @@ Anggaran 12 jam efektif, 1,5 hari @ 8 jam. Asumsi aset 04D siap, kontrak draft d
 
 ## S0 — Foundation dan kontrak · 2 jam
 Deliverable: Vite, Tailwind, token, font, favicon, UI primitives minimum, ApiClient, mock store, clock, rules dan metrics beserta boundary tests.
-- [ ] Browser 390 dan 1440px menampilkan font, focus netral dan perisai-centang.
-- [ ] Dev/mock memuat seed sekali. Reload tidak menggandakan data.
-- [ ] Tes boundary mencakup 05:59:59, 06:00, 08:00:00, 08:00:01, 16:59:59, 17:00 dan pergantian tanggal WIB.
+- [x] Browser 390 dan 1440px menampilkan font, focus netral dan perisai-centang.
+- [x] Dev/mock memuat seed sekali. Reload tidak menggandakan data.
+- [x] Tes boundary mencakup 05:59:59, 06:00, 08:00:00, 08:00:01, 16:59:59, 17:00 dan pergantian tanggal WIB.
+
+Bukti implementasi dan batas verifikasi: [s0-verification.md](s0-verification.md).
 
 ## S1 — Auth dan shell · 1,5 jam
 Deliverable: login, sidebar, guard, session bootstrap, logout dan Mode demo.

@@ -1,0 +1,20 @@
+@import './tokens.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply m-0 bg-canvas font-sans text-body text-primary; }
+  :focus-visible {
+    outline: var(--ring-width) solid var(--focus);
+    outline-offset: var(--ring-offset);
+  }
+  .bg-clock :focus-visible { box-shadow: 0 0 0 6px var(--focus-offset); }
+  a { @apply text-link hover:underline; }
+  button, input, select { font: inherit; }
+  button { touch-action: manipulation; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
