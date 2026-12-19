@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 548 190" preserveAspectRatio="xMaxYMax meet" id="cityArt">
+     <circle cx="365" cy="155" r="150" fill="#FECACA" opacity=".4"/>
+     <circle cx="365" cy="155" r="126" fill="#FEF2F2" opacity=".7"/>
+     <path d="M37 184Q122 76 253 151T548 82V190H37Z" fill="#FECACA" opacity=".54"/>
+     <g fill="#FFFFFF" opacity=".87"><path d="M137 60a14 14 0 0 1 16-12 24 24 0 0 1 45 2 12 12 0 0 1 15 10Z"/><path d="M450 40a13 13 0 0 1 14-12 18 18 0 0 1 35 4 10 10 0 0 1 13 8Z"/></g>
+     <g fill="#A52823" opacity=".24">
+      <path d="M56 190v-27h22v-28h39v55Zm75 0V98l46-10v102Zm62 0v-62h41V78h31v112Zm246 0V97h34v93Zm43 0V71l40 10v38h26v71Z"/>
+      <path d="M150 100V75h3v24Zm90-21V68h17v11Z"/>
+     </g>
+     <g fill="none" stroke="#FFFFFF" opacity=".85" style="stroke-width:5;stroke-dasharray:5 7">
+      <path d="M142 108h27m-27 12h27m-27 12h27m-27 12h27m-27 12h27M244 90h17m-17 12h17m-17 12h17m-17 12h17M491 92h25m-25 12h25m-25 12h25m-25 12h25M449 108h20m-20 12h20"/>
+     </g>
+     <path d="M38 190q160-60 299-27t211-23v50Z" fill="#FECACA" opacity=".76"/>
+     <path d="M131 190Q268 140 393 168t155 2v20Z" fill="#FFFFFF" opacity=".62"/>
+     <path d="m278 50 3-10 3 10 10 3-10 3-3 10-3-10-10-3Zm162 28 2-6 2 6 6 2-6 2-2 6-2-6-6-2Z" fill="#DF3131" opacity=".6"/>
+    </svg>

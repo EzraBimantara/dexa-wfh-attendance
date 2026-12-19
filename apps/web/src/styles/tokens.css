@@ -1,0 +1,213 @@
+/* Dexa • design spec v2. Import sekali dari entry CSS aplikasi. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('../assets/fonts/plus-jakarta-sans.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --brand: #DF3131;
+  --brand-hover: #C42B2B;
+  --brand-dark: #A52823;
+  --brand-pressed: var(--brand-dark);
+  --brand-tint: #FEF2F2;
+  --sienna: #D49341;
+  --sienna-tint: #FCF0DF;
+  --sienna-subtle: #F8E2C3;
+  --sienna-dark: #78450F;
+  --page: #F8FAFC;
+  --surface: #FFFFFF;
+  --on-brand: var(--surface);
+  --surface-subtle: #F9FAFB;
+  --surface-hover: #F1F5F9;
+  --border: #E5E7EB;
+  --border-subtle: var(--surface-hover);
+  --input: #94A3B8;
+  --text: #0F172A;
+  --secondary: #475569;
+  --muted: #64748B;
+  --disabled: #E2E8F0;
+  --link: #334155;
+  --focus: #334155;
+  --focus-inverse: var(--surface);
+  --focus-offset: var(--surface);
+  --focus-input: var(--focus);
+  --icon: var(--secondary);
+  --icon-active: var(--text);
+  --link-hover: var(--link);
+  --progress: var(--link);
+  --track: var(--border);
+  --grid: var(--border);
+  --danger: #A52823;
+  --danger-bg: #FEF2F2;
+  --danger-border: #FECACA;
+  --danger-hover: #8B211D;
+  --danger-pressed: #751C19;
+  --error: var(--danger);
+  --hadir-bg: #DCFCE7;
+  --hadir-fg: #166534;
+  --hadir-dot: #16A34A;
+  --terlambat-bg: var(--sienna-tint);
+  --terlambat-fg: var(--sienna-dark);
+  --terlambat-dot: var(--sienna);
+  --belum-bg: var(--surface-hover);
+  --belum-fg: var(--secondary);
+  --belum-dot: var(--muted);
+  --izin-bg: #DBEAFE;
+  --izin-fg: #1E40AF;
+  --izin-dot: #2563EB;
+  --alpha-bg: #FFE4E6;
+  --alpha-fg: #A52823;
+  --alpha-dot: var(--absent-dot);
+  --aktif-bg: var(--hadir-bg);
+  --aktif-fg: var(--hadir-fg);
+  --aktif-dot: var(--hadir-dot);
+  --nonaktif-bg: var(--belum-bg);
+  --nonaktif-fg: var(--belum-fg);
+  --nonaktif-dot: var(--belum-dot);
+  --div-it-bg: #EDE9FE;
+  --div-it-fg: #5B21B6;
+  --div-hr-bg: #E0E7FF;
+  --div-hr-fg: #3730A3;
+  --div-finance-bg: #E0F2FE;
+  --div-finance-fg: #075985;
+  --div-marketing-bg: #CFFAFE;
+  --div-marketing-fg: #155E75;
+  --div-operations-bg: #CCFBF1;
+  --div-operations-fg: #115E59;
+  --div-sales-bg: #E2E8F0;
+  --div-sales-fg: #334155;
+  --div-procurement-bg: #E7E5E4;
+  --div-procurement-fg: #44403C;
+  --div-qa-bg: #F5F3FF;
+  --div-qa-fg: #6D28D9;
+  --div-rnd-bg: #EEF2FF;
+  --div-rnd-fg: #4338CA;
+  --div-other-bg: #F1F5F9;
+  --div-other-fg: #475569;
+  --overlay: rgb(15 23 42 / 32%);
+  --slate-50: #F8FAFC;
+  --slate-100: #F1F5F9;
+  --slate-200: #E2E8F0;
+  --slate-300: #CBD5E1;
+  --slate-400: #94A3B8;
+  --slate-500: #64748B;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1E293B;
+  --slate-900: #0F172A;
+  --ink: #0F172A;
+  --clock: var(--ink);
+  --brand-border: #FECACA;
+  --profile-banner-bg: #FEF2F2;
+  --absent-dot: #F08091;
+  --absent-bg: var(--alpha-bg);
+  --absent-fg: var(--alpha-fg);
+  --libur-dot: var(--muted);
+  --tanpa-catatan-bg: var(--surface-hover);
+  --tanpa-catatan-fg: var(--secondary);
+  --tanpa-catatan-dot: var(--muted);
+  --chart-present: #16A34A;
+  --chart-late: var(--terlambat-dot);
+  --chart-arrival-normal: #CBD5E1;
+  --chart-arrival-late: #D49341;
+  --chart-arrival-today: #DF3131;
+  --chart-stripe: rgb(255 255 255 / 68%);
+  --chart-reference: var(--secondary);
+  --cuti-bg: var(--izin-bg);
+  --cuti-fg: var(--izin-fg);
+  --cuti-dot: var(--izin-dot);
+
+  --radius-sm: 8px;
+  --radius-button: 12px;
+  --radius-input: 12px;
+  --radius-tile: 16px;
+  --radius-stat: 20px;
+  --radius-card: 24px;
+  --radius-modal: 24px;
+  --radius-pill: 9999px;
+  --radius-login: 48px 12px 48px 12px;
+  --shadow-card: 0 4px 20px rgb(15 23 42 / 5%);
+  --shadow-clock: 0 12px 32px rgba(15,23,42,.10);
+  --shadow-login: 0 12px 32px rgba(15,23,42,.08);
+  --shadow-popover: 0 8px 24px rgb(15 23 42 / 12%);
+  --shadow-modal: 0 24px 64px rgb(15 23 42 / 16%);
+
+  --space-page-y: 32px;
+  --space-page-x: 40px;
+  --space-cards: 24px;
+  --space-card: 24px;
+  --space-clock: 28px;
+  --space-calendar: 28px;
+  --space-stat: 24px;
+  --space-section: 40px;
+  --space-heading: 16px;
+  --space-control: 44px;
+  --space-login: 40px;
+
+  --login-max: 440px;
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-caption: .75rem;
+  --leading-caption: 1.5;
+  --weight-caption: 500;
+  --font-small: .875rem;
+  --leading-small: 1.5;
+  --weight-small: 500;
+  --font-body: 1rem;
+  --leading-body: 1.5;
+  --weight-body: 400;
+  --font-card: 1.125rem;
+  --leading-card: 1.4;
+  --weight-card: 700;
+  --font-section: 1.375rem;
+  --leading-section: 1.35;
+  --weight-section: 700;
+  --font-page: 2rem;
+  --leading-page: 1.25;
+  --weight-page: 800;
+  --font-stat: 2.25rem;
+  --leading-stat: 1.2;
+  --weight-stat: 800;
+  --font-clock: clamp(3rem, 4.2vw, 3.5rem);
+  --leading-clock: 1.1;
+  --weight-clock: 800;
+
+  --ring-width: 2px;
+  --ring-offset: 3px;
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-card: 240ms;
+  --duration-peek: 280ms;
+  --duration-slow: 300ms;
+  --ease-out: ease-out;
+}
+
+@media (max-width: 639.98px) {
+  :root {
+    --space-page-y: 24px;
+    --space-page-x: 16px;
+    --space-cards: 16px;
+    --space-card: 20px;
+    --space-clock: 20px;
+    --space-calendar: 20px;
+    --space-stat: 20px;
+    --space-section: 32px;
+    --space-login: 24px;
+    --font-page: 1.625rem;
+    --font-section: 1.25rem;
+    --font-stat: 1.875rem;
+    --radius-login: 32px 10px 32px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-card: 0ms;
+    --duration-peek: 0ms;
+    --duration-slow: 0ms;
+  }
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Siluet foto demo">
+ <rect width="320" height="180" fill="#F1F5F9"/>
+ <circle cx="160" cy="82" r="62" fill="#E2E8F0"/>
+ <circle cx="160" cy="64" r="24" fill="#94A3B8"/>
+ <path d="M114 121a47 37 0 0 1 92 0q-46 45-92 0" fill="#94A3B8"/>
+ <text x="160" y="164" font-family="Arial,sans-serif" font-size="12" font-weight="600" fill="#475569" text-anchor="middle" letter-spacing="2">FOTO DEMO</text>
+</svg>

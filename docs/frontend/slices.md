@@ -1,0 +1,39 @@
+# Frontend slices
+Anggaran 12 jam efektif, 1,5 hari @ 8 jam. Asumsi aset 04D siap, kontrak draft diterima, tanpa integrasi backend nyata. Estimasi agresif untuk satu developer dengan AI coding. Setiap slice dimulai dengan rencana, diakhiri typecheck, lint, build, uji browser dan satu commit.
+
+## S0 — Foundation dan kontrak · 2 jam
+Deliverable: Vite, Tailwind, token, font, favicon, UI primitives minimum, ApiClient, mock store, clock, rules dan metrics beserta boundary tests.
+- [ ] Browser 390 dan 1440px menampilkan font, focus netral dan perisai-centang.
+- [ ] Dev/mock memuat seed sekali. Reload tidak menggandakan data.
+- [ ] Tes boundary mencakup 05:59:59, 06:00, 08:00:00, 08:00:01, 16:59:59, 17:00 dan pergantian tanggal WIB.
+
+## S1 — Auth dan shell · 1,5 jam
+Deliverable: login, sidebar, guard, session bootstrap, logout dan Mode demo.
+- [ ] Klik tiap role satu kali menuju dashboard sesuai role. Login salah menampilkan pesan.
+- [ ] Buka URL role lain menghasilkan 403. Logout lalu Back tidak memulihkan konten.
+- [ ] Mode demo muncul sebagai popover desktop dan bottom sheet mobile. Build production dan HTTP tidak menampilkan kontrol.
+
+## S2 — Dashboard dan submit karyawan · 3 jam
+Deliverable: ClockCard, kalender, ArrivalChart, ringkasan, form lokasi dan foto, success dan receipt.
+- [ ] Coba enam preset. Countdown di badge. Hari libur, sebelum buka dan setelah tutup menonaktifkan submit.
+- [ ] Tolak izin kamera lalu upload JPEG valid. File terlalu besar ditolak. Lokasi atau foto kosong menonaktifkan konfirmasi.
+- [ ] Simulasikan 07:30 dan 08:12. Status sesuai. Klik ganda tidak menggandakan record.
+- [ ] Kalender filter dan tooltip bekerja. Setelah sukses, foto hilang dari UI karyawan. Akses photo sebagai karyawan ditolak 403.
+
+## S3 — Riwayat, profil dan monitoring · 2,5 jam
+Deliverable: shared DataTable, pagination, Riwayat, Profil, statistik HRD, trend dan detail read-only.
+- [ ] Tanggal kerja lampau kosong tampil Tidak ada catatan di kalender dan tabel. Belum Absen HRD untuk tanggal itu nol.
+- [ ] Hari ini kosong 16:59:59 masih pending. Pukul 17:00 keluar dari pending. Setelah tengah malam menjadi TANPA_CATATAN.
+- [ ] Logout dari karyawan, masuk HRD pada scenario sama. Foto dapat dibuka hanya dari detail HRD.
+- [ ] Filter divisi memengaruhi lima metrik, pencarian tabel tidak. Ketepatan dengan penyebut nol tampil em dash.
+- [ ] Ubah foto profil memperbarui avatar. Export memuat seluruh hasil filter.
+
+## S4 — Master dan regression · 3 jam
+Deliverable: tambah, detail, ubah, soft delete, HTTP skeleton, audit akses dan responsivitas.
+- [ ] Tambah karyawan, duplikasi NIK/email ditolak. Edit divisi dan verifikasi hasil.
+- [ ] Soft delete menghilangkan akun dari daftar aktif, mempertahankan riwayat dan menolak login.
+- [ ] Uji network error, timeout, empty state, retry, 401, 403 dan 409.
+- [ ] Uji 320, 390, 768, 1024, 1440px, keyboard, Escape, restore focus, reduced motion dan overflow.
+- [ ] Production build tidak membocorkan kontrol demo. HTTP gagal eksplisit tanpa fixture fallback.
+
+Total 12 jam. Bila hasil S2 melewati anggaran, laporkan deviasi dan minta keputusan prioritas. Jangan diam-diam menghapus fitur atau melewati verifikasi.

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="map-art" viewBox="0 0 320 94" preserveAspectRatio="none" aria-hidden="true">
+ <path fill="#d9ebd8" d="M24 12l60-8 6 30-57 10ZM232 80l50-20 6 35h-50Z"/>
+ <path fill="none" stroke="#c3dfef" stroke-width="10" d="M-5 85Q57 42 77 65T177 50T330 8"/>
+ <g fill="none" stroke="#fff" stroke-width="3"><path d="M20 0l18 100M48 0l16 100M87 0l14 100M112 0l18 100M186 0l15 100M270 0l16 100M301 0l16 100M0 20L125 0M0 47l241-39M0 73l329-39M32 99l292-43M175 94l160-19"/></g>
+ <path stroke="#fff" fill="none" stroke-width="7" d="M-2 56L330 13M130-7l42 114M205-9l25 126"/>
+ </svg>

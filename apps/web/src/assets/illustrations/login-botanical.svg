@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="login-botanical" aria-hidden="true" focusable="false" data-src="/assets/login-botanical.svg" width="100%" height="100%" fill="none" stroke="#0F172A" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" opacity="0.07">
+<style>
+.login-botanical :is(path,circle,ellipse,polyline){vector-effect:non-scaling-stroke}
+.login-botanical .herb-corner{overflow:visible;width:clamp(245px,min(35vw,49vh),620px);height:clamp(245px,min(35vw,49vh),620px)}
+@media(max-width:639.98px){
+ .login-botanical .herb-corner{width:clamp(164px,48vw,240px);height:clamp(164px,48vw,240px)}
+ .login-botanical .wide-motif{display:none}
+}
+</style>
+<defs>
+ <g id="herb-leaf">
+  <path d="M0 0C-6-19-36-43-25-83C-19-104-10-114-9-127C-1-108 20-100 25-76C32-42 9-23 0 0Z"/>
+  <path d="M0 0Q-6-48-2-72T-8-119M-2-14C-16-50-35-67-12-110M-2-11Q27-70 0-102M-18-42Q-17-62-24-72M12-56Q16-71 23-73M-2-56Q-10-66-12-82M-2-43Q5-51 9-63"/>
+ </g>
+ <g id="herb-small">
+  <path d="M0 0C-5-19-4-32 6-44C17-57 31-55 29-40C27-22 12-12 0 0ZM1-3Q7-24 22-43"/>
+ </g>
+ <g id="herb-pair">
+  <use xlink:href="#herb-small" transform="rotate(26)"/>
+  <use xlink:href="#herb-small" transform="translate(0 -3) scale(-1 1) rotate(24)"/>
+ </g>
+ <g id="herb-meniran">
+  <path d="M0 0C14-111 32-157-1-278"/>
+  <use xlink:href="#herb-pair" transform="translate(6 -38) rotate(10) scale(1.11)"/>
+  <use xlink:href="#herb-pair" transform="translate(11 -69) rotate(8) scale(1.08)"/>
+  <use xlink:href="#herb-pair" transform="translate(15 -99) rotate(5) scale(1.06)"/>
+  <use xlink:href="#herb-pair" transform="translate(18 -127) rotate(3)"/>
+  <use xlink:href="#herb-pair" transform="translate(18 -154) rotate(-2) scale(.96)"/>
+  <use xlink:href="#herb-pair" transform="translate(16 -181) rotate(-7) scale(.89)"/>
+  <use xlink:href="#herb-pair" transform="translate(13 -206) rotate(-9) scale(.82)"/>
+  <use xlink:href="#herb-pair" transform="translate(9 -227) rotate(-11) scale(.72)"/>
+  <use xlink:href="#herb-pair" transform="translate(4 -247) rotate(-14) scale(.63)"/>
+  <use xlink:href="#herb-pair" transform="translate(0 -265) rotate(-16) scale(.49)"/>
+  <use xlink:href="#herb-small" transform="translate(-1 -277) rotate(-38) scale(.56)"/>
+  <circle cx="3" cy="-79" r="4"/><circle cx="23" cy="-111" r="3.5"/><circle cx="12" cy="-140" r="3"/>
+ </g>
+ <g id="herb-molecule">
+  <path d="M0 0L30-17L60 0V35L30 52L0 35ZM7 4L30-9M53 4V30M30 44L7 31M60 0L89-17L119 0L119 35L89 52L60 35M90-9L112 4M112 31L89 44M0 0L-24-14M0 35L-30 52L-54 38M119 0L145-15M119 35L149 52L172 39M89-17V-45"/>
+  <circle cx="-30" cy="-17" r="6"/><circle cx="-60" cy="35" r="6"/><circle cx="150" cy="-18" r="6"/><circle cx="178" cy="36" r="6"/><circle cx="89" cy="-51" r="6"/>
+ </g>
+ <g id="herb-atom">
+  <path d="M0 0L34-20L68 0V39L34 59L0 39ZM7 5L34-11M60 5V34M34 50L7 34M0 0L-34-20L-62-4M68 0L96-16M34 59V91M0 39L-34 59V91"/>
+  <circle cx="-68" cy="0" r="7"/><circle cx="102" cy="-20" r="7"/><circle cx="34" cy="98" r="7"/><circle cx="-34" cy="98" r="7"/>
+ </g>
+ <g id="herb-flask">
+  <ellipse cx="0" cy="0" rx="26" ry="6"/>
+  <path d="M-26 0V7C-26 16 26 16 26 7V0M-20 11V69L-84 179Q-99 205-72 210Q0 222 72 210Q99 205 84 179L20 69V11M-82 201Q0 216 82 201M-52 124Q-17 115 9 125T52 124Q23 136-10 126T-52 124ZM-62 158L-75 180Q-81 190-74 194M-11 27V66M-25 93H-13M-33 106H-13M-46 140H-33M-54 153H-33M-62 166H-49"/>
+  <circle cx="18" cy="162" r="8"/><circle cx="32" cy="143" r="4"/><circle cx="-7" cy="184" r="5"/><circle cx="8" cy="99" r="4"/><circle cx="-2" cy="80" r="6"/>
+ </g>
+</defs>
+<svg class="herb-corner" viewBox="0 0 480 480" x="0" y="0">
+ <path d="M-12 233C44 174 83 88 91-23M-8 156Q23 94 9-16M57 114Q84 55 173 18Q200 7 206-11M84 39Q108 13 112-4"/>
+ <use xlink:href="#herb-meniran" transform="translate(18 192) rotate(113) scale(.92)"/>
+ <use xlink:href="#herb-meniran" transform="translate(77 79) rotate(67) scale(.79)"/>
+ <use xlink:href="#herb-leaf" transform="translate(36 166) rotate(-13) scale(.94)"/>
+ <use xlink:href="#herb-leaf" transform="translate(50 139) rotate(93) scale(.95)"/>
+ <use xlink:href="#herb-leaf" transform="translate(176 17) rotate(93) scale(.89)"/>
+ <use xlink:href="#herb-leaf" transform="translate(82 66) rotate(-19) scale(.94)"/>
+ <use xlink:href="#herb-leaf" transform="translate(11 197) rotate(161) scale(1.02)"/>
+ <use xlink:href="#herb-molecule" transform="translate(126 341) rotate(21) scale(.8)"/>
+</svg>
+<svg class="herb-corner wide-motif" viewBox="0 0 480 480" x="100%" y="0">
+ <g transform="translate(-480 0)">
+  <use xlink:href="#herb-atom" transform="translate(225 66) rotate(-22) scale(.84)"/>
+  <use xlink:href="#herb-meniran" transform="translate(495 30) rotate(-146) scale(.82)"/>
+  <use xlink:href="#herb-flask" transform="translate(388 287) rotate(19) scale(.78)"/>
+  <path d="M350-19Q435 11 503 89M447 38Q429 9 420-16"/>
+  <use xlink:href="#herb-leaf" transform="translate(453 44) rotate(-96) scale(.76)"/>
+  <use xlink:href="#herb-leaf" transform="translate(385 0) rotate(-86) scale(.68)"/>
+  <use xlink:href="#herb-leaf" transform="translate(488 71) rotate(-164) scale(.83)"/>
+ </g>
+</svg>
+<svg class="herb-corner wide-motif" viewBox="0 0 480 480" x="0" y="100%">
+ <g transform="translate(0 -480)">
+  <use xlink:href="#herb-flask" transform="translate(92 192) rotate(-16) scale(.9)"/>
+  <use xlink:href="#herb-atom" transform="translate(280 362) rotate(21) scale(.72)"/>
+  <path d="M-17 399Q112 494 244 504M40 434Q116 454 148 441M2 411L15 356"/>
+  <use xlink:href="#herb-leaf" transform="translate(71 449) rotate(78) scale(.95)"/>
+  <use xlink:href="#herb-leaf" transform="translate(31 428) rotate(-11) scale(.72)"/>
+  <use xlink:href="#herb-leaf" transform="translate(98 464) rotate(90) scale(1.35)"/>
+ </g>
+</svg>
+<svg class="herb-corner" viewBox="0 0 480 480" x="100%" y="100%">
+ <g transform="rotate(180)">
+  <path d="M-12 190C83 146 136 100 236-14M-15 40Q86 63 165 61M69 145Q56 208 1 236M109 112Q149 124 199 104"/>
+  <use xlink:href="#herb-meniran" transform="translate(19 37) rotate(43) scale(.73)"/>
+  <use xlink:href="#herb-meniran" transform="translate(55 165) rotate(124) scale(1.13)"/>
+  <use xlink:href="#herb-leaf" transform="translate(136 92) rotate(98) scale(1.36)"/>
+  <use xlink:href="#herb-leaf" transform="translate(169 57) rotate(79) scale(1.34)"/>
+  <use xlink:href="#herb-leaf" transform="translate(199 26) rotate(62) scale(1.28)"/>
+  <use xlink:href="#herb-leaf" transform="translate(93 129) rotate(100) scale(.95)"/>
+  <use xlink:href="#herb-leaf" transform="translate(104 117) rotate(-13) scale(1.08)"/>
+  <use xlink:href="#herb-leaf" transform="translate(44 158) rotate(-6) scale(1.14)"/>
+  <use xlink:href="#herb-leaf" transform="translate(21 223) rotate(172) scale(1.12)"/>
+  <use xlink:href="#herb-molecule" transform="translate(140 373) rotate(-12) scale(.73)"/>
+ </g>
+</svg>
+</svg>
