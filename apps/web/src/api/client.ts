@@ -1,7 +1,7 @@
 // DRAFT v0 - sinkron dengan kontrak
 import type {
   AttendanceDay, AttendanceRecord, AttendanceState, AttendanceSubmitInput,
-  CreateEmployeeInput, DashboardSummary, DemoScenario, Division, Employee,
+  CreateEmployeeInput, DashboardSummary, DemoScenario, DemoState, Division, Employee,
   EmployeeAttendanceSummary, EmployeeFilter, HistoryFilter, LoginInput,
   MonitoringDetailData, MonitoringFilter, MonitoringScope, MonitoringRow,
   Month, Page, RequestOptions as Opt, Role, UpdateEmployeeInput, User
@@ -41,6 +41,7 @@ export interface ApiClient {
       Promise<EmployeeAttendanceSummary>
   }
   readonly demo?: {
+    state(opt?: Opt): Promise<DemoState>
     login(role: Role): Promise<User>
     setScenario(value: DemoScenario): Promise<void>
     setFailureEnabled(enabled: boolean): void
