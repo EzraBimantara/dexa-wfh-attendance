@@ -1,4 +1,4 @@
-// Kontrak saja. Input sudah diklasifikasi oleh rules.ts.
+// Input sudah diklasifikasi oleh rules.ts; agregasi selalu sebelum pagination.
 import type {
   AttendanceDay, DashboardSummary, EmployeeAttendanceSummary, Instant,
   MonitoringRow, MonitoringScope, Month, TrendPoint
@@ -13,4 +13,38 @@ export interface AttendanceMetrics {
   }): DashboardSummary
   monthly(employeeId: string, month: Month,
     days: readonly AttendanceDay[]): EmployeeAttendanceSummary
+}
+
+function count(days: readonly AttendanceDay[]) {
+  let onTime = 0, late = 0, pending = 0, noRecord = 0, closedWithoutRecord = 0
+  for (const day of days) {
+    if (day.kind === 'RECORDED') {
+      if (day.record.status === 'HADIR') onTime++
+      else late++
+    } else if (day.kind === 'UNRECORDED') {
+      if (day.status === 'BELUM_ABSEN') pending++
+      else noRecord++
+    } else if (day.kind === 'CLOSED_TODAY') closedWithoutRecord++
+  }
+  const checkedIn = onTime + late
+  return {
+    eligible: checkedIn + pending + noRecord + closedWithoutRecord,
+    checkedIn, onTime, late, pending, noRecord, closedWithoutRecord,
+    punctualityPct: checkedIn ? 100 * onTime / checkedIn : null,
+  }
+}
+
+export const attendanceMetrics: AttendanceMetrics = {
+  dashboard({ scope, asOf, rows, trend }) {
+    const scoped = rows.filter(row => row.day.date === scope.date &&
+      (!scope.divisionId || row.employee.division.id === scope.divisionId))
+    return { ...scope, asOf, ...count(scoped.map(row => row.day)), trend }
+  },
+  monthly(employeeId, month, days) {
+    if (!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)) throw new RangeError('Bulan tidak valid.')
+    const scoped = days.filter(day => day.date.startsWith(`${month}-`) &&
+      (day.kind !== 'RECORDED' || day.record.employeeId === employeeId))
+    const { checkedIn, onTime, late, punctualityPct } = count(scoped)
+    return { employeeId, month, checkedIn, onTime, late, punctualityPct }
+  },
 }

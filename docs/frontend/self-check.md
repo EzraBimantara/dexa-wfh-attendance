@@ -15,7 +15,7 @@
 
 ## Verifikasi implementasi yang masih diperlukan
 
-- [ ] Saat S0, jalankan typecheck, lint, build dan boundary tests setelah dependency serta konfigurasi tersedia.
+- [x] Saat S0, jalankan typecheck, lint, build dan boundary tests setelah dependency serta konfigurasi tersedia. Lihat [bukti S0](s0-verification.md).
 - [ ] Uji API mock dan HTTP, RBAC, upload, konflik dua submit, midnight rollover, cache antar-role dan persistence.
 - [ ] Uji keyboard, responsive, reduced motion dan alur penuh di browser pada port React.
 - [ ] Sinkronkan seluruh tipe DRAFT v0 dengan kontrak resmi Tahap 2.
@@ -26,3 +26,5 @@
 3. Apakah 14 hari berarti tanggal kalender atau hari kerja?
 4. Apakah eligible historis dihitung dengan interval aktif harian atau snapshot pada jam tertentu?
 5. Kapan kontrak Tahap 2 untuk auth, provisioning, payload multipart dan idempotency ditetapkan?
+
+Untuk implementasi S0, prompt S0 menetapkan keputusan sementara bagi pertanyaan 1–3: CLOSED_TODAY sampai pergantian tanggal WIB, floor minimal satu menit, dan 14 tanggal kalender. Eligibility memakai interval aktif harian `[from, to)` serta eligibleFrom. Keputusan ini tetap DRAFT v0 untuk dikonfirmasi pada kontrak Tahap 2. Checklist alur penuh S1–S4 di atas belum ditandai selesai oleh pengujian foundation S0.

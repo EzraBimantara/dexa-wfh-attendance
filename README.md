@@ -9,7 +9,50 @@ Panduan porting untuk AI coding di VS Code. Paket menggabungkan Pesan 1 dan Pesa
 3. Pilih akun **Karyawan**, coba absen, buka Riwayat dan Profil, lalu Keluar. Dalam tab yang sama masuk sebagai **Admin HRD** untuk memeriksa Monitoring dan Master Karyawan. Gunakan data contoh. Muat ulang hanya jika ingin memulai ulang demo.
 4. Untuk mulai porting, baca [AGENTS.md](AGENTS.md) lalu [rencana slice](docs/frontend/slices.md). Folder apps/web sudah berisi kontrak dan aset. Pertahankan file ini saat membuat scaffold Vite.
 
-**Status** — HTML 04D siap untuk demonstrasi. Paket React berada pada tahap persiapan. Belum ada package.json, entry Vite, komponen, halaman, hook, adapter runtime atau backend. Perintah npm install dan npm run dev baru berlaku setelah scaffold S0 dibuat.
+**Status** — Slice 0 menyediakan scaffold React, primitives custom, aturan dan metrik absensi, serta fondasi mock. Halaman pemeriksaan hanya tersedia saat development. Production menampilkan placeholder aplikasi. Login, shell, dashboard dan fitur S1–S4 belum diimplementasikan. HTML 04D tetap menjadi referensi terpisah.
+
+## Menjalankan React (Windows CMD)
+
+Gunakan Node **24 LTS** dan npm, dari `apps/web`. Satu package manifest dan lockfile aplikasi berada di folder ini. Verifikasi S0 memakai Node 24.24.0 dan npm 11.21.3. Node 20.18.2 bawaan mesin terlalu lama untuk dependency lint terbaru; runtime portable untuk sesi implementasi ada di `.s0-tools` (diabaikan Git), tanpa perubahan instalasi global.
+
+```cmd
+cd /d C:\Projects\Dexa-WFH\apps\web
+node --version
+npm --version
+npm ci
+if not exist .env.local copy .env.example .env.local
+npm run dev -- --port 5173 --strictPort
+```
+
+URL dev: http://127.0.0.1:5173/. Hentikan dengan Ctrl+C dan jalankan perintah dev yang sama untuk restart. Bila memakai runtime portable sesi ini, jalankan dahulu:
+
+```cmd
+set PATH=C:\Projects\Dexa-WFH\.s0-tools\node-v24.24.0-win-x64;%PATH%
+```
+
+`.env.example` berisi `VITE_API_MODE=mock` dan `VITE_API_BASE_URL=`. `.env.local` tidak masuk Git dan tidak ditimpa saat setup. Mode wajib `mock` atau `http`; HTTP memerlukan base URL absolut HTTP(S), tanpa credential. HTTP tidak pernah fallback ke mock. Konfigurasi Vite dibaca saat startup/build, sehingga perubahan env memerlukan restart/rebuild. Jangan menaruh secret pada variabel `VITE_*`.
+
+Mock menggunakan scenario ON_TIME saat dev dan REAL saat production. Halaman S0 tidak membuka data domain atau menyediakan kontrol demo. Seed tersimpan dengan key `dexa.wfh.mock.v1`, versi dataset 1 dan isolasi per scenario. Session, evidence, credential, serta GPS presisi hanya in-memory/tidak dipersist. Storage gagal menampilkan pemberitahuan dan memakai memory. Detail/foto masih deferred, sehingga belum mengembalikan metadata evidence; perilaku 404 untuk foto yang hilang setelah reload akan diintegrasikan pada S3.
+
+## Pemeriksaan S0
+
+```cmd
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run preview -- --port 4173 --strictPort
+```
+
+Test menggunakan `node:test` dan `node:assert/strict`, dikompilasi strict dengan TypeScript ke `.test-dist` yang diabaikan Git. Browser check menggunakan Edge terpasang dan native WebSocket Node 24, tanpa dependency tambahan. Dengan dev server aktif, jalankan dari terminal CMD kedua:
+
+```cmd
+npm run test:browser
+```
+
+Untuk production preview: `npm run test:browser -- http://127.0.0.1:4173 --production`. Bila Edge berada di lokasi lain, set `EDGE_PATH`. Script membuka Edge headless dengan profil terisolasi, memeriksa 390/1440 px, dan menyimpan screenshot/report JSON ke `.browser-artifacts` (diabaikan Git). Vite tidak memantau direktori cache browser agar tidak terkena file lock Windows.
+
+Lihat [laporan verifikasi S0](docs/frontend/s0-verification.md) untuk hasil aktual, method deferred, batas pengujian dan keputusan draft. Belum ada backend atau integrasi HTTP nyata.
 
 ## Peta berkas
 

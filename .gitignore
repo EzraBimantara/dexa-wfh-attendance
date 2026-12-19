@@ -10,3 +10,7 @@ coverage/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+.test-dist/
+.s0-tools/
+.browser-artifacts/
+.eslintcache
