@@ -34,9 +34,14 @@ test('mock demo capabilities are absent in production; no fabricated successful 
   assert.equal(production.demo, undefined)
   const development = createMockClient({ dev: true })
   assert.ok(development.demo)
-  await assert.rejects(development.demo.login('ADMIN_HRD'), { code: 'NOT_IMPLEMENTED', status: 501 })
   await assert.rejects(development.auth.me(), { status: 401 })
   await assert.rejects(development.monitoring.photo('anything'), { status: 401 })
+  // S1 implements demo.login (deferred with 501 in S0): it must create a real adapter
+  // session that auth.me confirms, while deferred domain endpoints still reject with 501.
+  const user = await development.demo.login('ADMIN_HRD')
+  assert.equal(user.role, 'ADMIN_HRD')
+  assert.deepEqual(await development.auth.me(), user)
+  await assert.rejects(development.monitoring.photo('anything'), { code: 'NOT_IMPLEMENTED', status: 501 })
 })
 test('abortable latency honors cancellation before and during delay', async () => {
   const controller = new AbortController()

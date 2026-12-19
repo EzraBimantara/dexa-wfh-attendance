@@ -9,7 +9,7 @@ Panduan porting untuk AI coding di VS Code. Paket menggabungkan Pesan 1 dan Pesa
 3. Pilih akun **Karyawan**, coba absen, buka Riwayat dan Profil, lalu Keluar. Dalam tab yang sama masuk sebagai **Admin HRD** untuk memeriksa Monitoring dan Master Karyawan. Gunakan data contoh. Muat ulang hanya jika ingin memulai ulang demo.
 4. Untuk mulai porting, baca [AGENTS.md](AGENTS.md) lalu [rencana slice](docs/frontend/slices.md). Folder apps/web sudah berisi kontrak dan aset. Pertahankan file ini saat membuat scaffold Vite.
 
-**Status** — Slice 0 menyediakan scaffold React, primitives custom, aturan dan metrik absensi, serta fondasi mock. Halaman pemeriksaan hanya tersedia saat development. Production menampilkan placeholder aplikasi. Login, shell, dashboard dan fitur S1–S4 belum diimplementasikan. HTML 04D tetap menjadi referensi terpisah.
+**Status** — Slice 0 menyediakan scaffold React, primitives custom, aturan dan metrik absensi, serta fondasi mock. Slice 1 menambahkan login, session, guard per role, AppShell Karyawan/HRD, logout dan Mode demo (DEV + mock); halaman pemeriksaan S0 pindah ke `/__dev/foundation`. Lima halaman privat masih placeholder; dashboard dan fitur S2–S4 belum diimplementasikan. HTML 04D tetap menjadi referensi terpisah.
 
 ## Menjalankan React (Windows CMD)
 
@@ -53,6 +53,10 @@ npm run test:browser
 Untuk production preview: `npm run test:browser -- http://127.0.0.1:4173 --production`. Bila Edge berada di lokasi lain, set `EDGE_PATH`. Script membuka Edge headless dengan profil terisolasi, memeriksa 390/1440 px, dan menyimpan screenshot/report JSON ke `.browser-artifacts` (diabaikan Git). Vite tidak memantau direktori cache browser agar tidak terkena file lock Windows.
 
 Lihat [laporan verifikasi S0](docs/frontend/s0-verification.md) untuk hasil aktual, method deferred, batas pengujian dan keputusan draft. Belum ada backend atau integrasi HTTP nyata.
+
+## Pemeriksaan S1
+
+Dengan dev server aktif, jalankan `node scripts\s1-browser-check.mjs` (29 skenario login, guard, logout, drawer dan Mode demo). Untuk preview tambahkan URL dan `--production` atau `--http`. Kredensial sintetis khusus mock, perintah build HTTP dan hasil aktual ada di [laporan verifikasi S1](docs/frontend/s1-verification.md).
 
 ## Peta berkas
 

@@ -5,7 +5,8 @@ import { LoaderCircle } from 'lucide-react'
 export type ButtonProps = {
   children: ReactNode; variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'link'
   size?: 'sm' | 'md' | 'lg'; type?: 'button' | 'submit' | 'reset'; icon?: LucideIcon
-  ariaLabel?: string; disabled?: boolean; loading?: boolean; onClick?: () => void
+  ariaLabel?: string; disabled?: boolean; loading?: boolean; onClick?: () => void; fullWidth?: boolean
+  iconPosition?: 'start' | 'end'
 }
 
 const variants = {
@@ -18,13 +19,14 @@ const variants = {
 const sizes = { sm: 'px-3 text-small', md: 'px-4 text-small', lg: 'px-6 text-body' }
 
 export function Button({ children, variant = 'primary', size = 'md', type = 'button',
-  icon: Icon, ariaLabel, disabled, loading, onClick }: ButtonProps) {
+  icon: Icon, ariaLabel, disabled, loading, onClick, fullWidth, iconPosition = 'start' }: ButtonProps) {
+  const icon = Icon && <Icon aria-hidden="true" size={18} />
   return <button type={type} aria-label={ariaLabel} aria-busy={loading || undefined}
     disabled={disabled || loading} onClick={onClick}
-    className={`relative inline-flex min-h-control items-center justify-center gap-2 rounded-button py-2 font-semibold disabled:cursor-not-allowed ${disabled ? 'bg-disabled text-secondary' : variants[variant]} ${sizes[size]}`}>
+    className={`relative inline-flex min-h-control items-center justify-center gap-2 rounded-button py-2 font-semibold disabled:cursor-not-allowed ${disabled ? 'bg-disabled text-secondary' : variants[variant]} ${sizes[size]} ${fullWidth ? 'w-full' : ''}`}>
     {loading && <LoaderCircle aria-hidden="true" size={18} className="absolute" />}
     <span className={`inline-flex items-center gap-2 ${loading ? 'opacity-0' : ''}`}>
-      {Icon && <Icon aria-hidden="true" size={18} />}{children}
+      {iconPosition === 'start' && icon}{children}{iconPosition === 'end' && icon}
     </span>
   </button>
 }

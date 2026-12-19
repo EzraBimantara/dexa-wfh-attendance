@@ -5,7 +5,8 @@ import { resolve } from 'node:path'
 
 // Uses installed Edge and native Node WebSocket; no browser-test dependency.
 // Node 20: node --experimental-websocket scripts/browser-check.mjs
-const url = process.argv[2] ?? 'http://127.0.0.1:5173'
+// S1 moved the S0 foundation page to a DEV-only route; normal entry is now the app flow.
+const url = process.argv[2] ?? 'http://127.0.0.1:5173/__dev/foundation'
 const production = process.argv.includes('--production')
 const httpMode = process.argv.includes('--http')
 const edgePath = process.env.EDGE_PATH ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'

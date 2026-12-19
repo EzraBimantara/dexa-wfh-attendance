@@ -11,9 +11,11 @@ Bukti implementasi dan batas verifikasi: [s0-verification.md](s0-verification.md
 
 ## S1 — Auth dan shell · 1,5 jam
 Deliverable: login, sidebar, guard, session bootstrap, logout dan Mode demo.
-- [ ] Klik tiap role satu kali menuju dashboard sesuai role. Login salah menampilkan pesan.
-- [ ] Buka URL role lain menghasilkan 403. Logout lalu Back tidak memulihkan konten.
-- [ ] Mode demo muncul sebagai popover desktop dan bottom sheet mobile. Build production dan HTTP tidak menampilkan kontrol.
+- [x] Klik tiap role satu kali menuju dashboard sesuai role. Login salah menampilkan pesan.
+- [x] Buka URL role lain menghasilkan 403. Logout lalu Back tidak memulihkan konten.
+- [x] Mode demo muncul sebagai popover desktop dan bottom sheet mobile. Build production dan HTTP tidak menampilkan kontrol.
+
+Bukti implementasi, keputusan draft dan batas verifikasi: [s1-verification.md](s1-verification.md).
 
 ## S2 — Dashboard dan submit karyawan · 3 jam
 Deliverable: ClockCard, kalender, ArrivalChart, ringkasan, form lokasi dan foto, success dan receipt.
