@@ -13,6 +13,7 @@ import { createTransport } from './transport'
 import type { abortableDelay } from './transport'
 import { activeSession, authenticate, employeeUser, invalidLogin, isActiveEmployee } from './auth'
 import { createMockAttendance } from './attendance'
+import { createMockMonitoring } from './monitoring'
 import { admin } from './seed'
 
 const DEMO_EMPLOYEE_NIK = 'EMP-001'
@@ -62,13 +63,16 @@ export function createMockClient(options: {
   const pending = (role: Role, opt?: RequestOptions): Promise<never> => transport.request(notImplemented, { role, opt })
   // S2 employee attendance operations. Getters keep them bound to the live scenario, dataset
   // and revision so stale in-flight requests are dropped instead of crossing contexts.
-  const domain = createMockAttendance({
+  const runtime = {
     store, transport,
     scenario: () => scenario,
     dataset: () => dataset,
     revision: () => revision,
     now: () => clock.now(),
-  })
+  }
+  const domain = createMockAttendance(runtime)
+  // S3B HRD monitoring: read-only views over the same dataset, scenario and clock.
+  const hrd = createMockMonitoring(runtime)
   return {
     auth: {
       login: (input, opt) => {
@@ -94,15 +98,14 @@ export function createMockClient(options: {
       },
     },
     employees: {
-      divisions: opt => pending('ADMIN_HRD', opt), list: (_filter, opt) => pending('ADMIN_HRD', opt),
+      divisions: hrd.divisions, list: (_filter, opt) => pending('ADMIN_HRD', opt),
       detail: (_id, opt) => pending('ADMIN_HRD', opt), create: (_input, opt) => pending('ADMIN_HRD', opt),
       update: (_id, _input, opt) => pending('ADMIN_HRD', opt), softDelete: (_id, opt) => pending('ADMIN_HRD', opt),
       self: domain.self, updateOwnPhoto: domain.updateOwnPhoto,
     },
     attendance: domain.attendance,
     monitoring: {
-      list: (_filter, opt) => pending('ADMIN_HRD', opt), summary: (_scope, opt) => pending('ADMIN_HRD', opt),
-      detail: (_id, opt) => pending('ADMIN_HRD', opt), photo: (_id, opt) => pending('ADMIN_HRD', opt),
+      ...hrd.monitoring,
       employeeHistory: (_id, _filter, opt) => pending('ADMIN_HRD', opt),
       employeeSummary: (_id, _month, opt) => pending('ADMIN_HRD', opt),
     },

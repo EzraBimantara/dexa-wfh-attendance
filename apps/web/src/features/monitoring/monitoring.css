@@ -1,0 +1,201 @@
+/* Monitoring Absensi (04D admin): welcome with Deka, title with the global date and division,
+   five stat cards, the trend panel and the "Daftar absensi" card. Token values where a token
+   exists; 04D geometry otherwise. Container queries follow the content width (sidebar aware):
+   ≤ 56.25rem compact welcome and title (04D ≤900 px), ≤ 50rem two stat columns, ≤ 53rem compact
+   chart, ≤ 41.25rem phone layout (04D ≤660 px). The list card has its own container for the
+   toolbar (04D ≤870 / ≤575 px) and the stacked rows. */
+.hrd-monitoring { container: monitoring / inline-size; font-variant-numeric: tabular-nums; }
+
+/* ---- Welcome */
+.monitoring-welcome { --bot-size: 146px; --bot-edge: clamp(40px, 6vw, 105px);
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  min-height: 138px; margin: 0 0 var(--space-cards); padding: 19px calc(var(--bot-size) + var(--bot-edge) + 20px) 19px 25px;
+  border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-card);
+  background: radial-gradient(ellipse 52% 220% at 94% 0%, var(--danger-border), var(--brand-tint) 44%, transparent 94%), var(--surface); }
+.monitoring-welcome__hello { font-size: 1.5rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.24; }
+.monitoring-welcome__brief { margin-top: 6px; color: var(--secondary); font-size: var(--font-small); font-weight: 450; line-height: 1.55; text-wrap: pretty; }
+.monitoring-deka { display: inline-flex; align-items: center; gap: 3px; margin-top: 11px; color: var(--link);
+  font-size: .75rem; font-weight: 650; line-height: 1.6; }
+.monitoring-deka img { position: absolute; right: var(--bot-edge); bottom: 4px; width: var(--bot-size); height: auto; }
+.monitoring-deka:hover span, .monitoring-deka:focus-visible span { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- Title with the global controls, and the shared 40 px control (04D .control) */
+.monitoring-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: var(--space-heading); }
+.monitoring-title h1 { flex: 1 1 auto; font-size: 1.375rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.3; }
+.monitoring-control { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 40px; min-width: 0;
+  padding: 0 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--link);
+  font-size: .8125rem; font-weight: 600; }
+.monitoring-control:hover { border-color: var(--input); }
+.monitoring-control > svg { flex: none; color: var(--secondary); }
+.monitoring-control > svg:last-child { pointer-events: none; }
+.monitoring-control:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.monitoring-control :is(input, select):focus-visible { outline: none; }
+.monitoring-control :is(select, input[type="search"]) { flex: 1; width: 100%; min-width: 0; height: 100%; border: 0;
+  background: transparent; color: inherit; font: inherit; text-overflow: ellipsis; }
+.monitoring-control select { appearance: none; margin-right: -22px; padding-right: 22px; cursor: pointer; }
+.monitoring-control select:disabled { cursor: not-allowed; }
+.monitoring-control input::placeholder { color: var(--muted); }
+.monitoring-control--date { cursor: pointer; }
+.monitoring-control__text { flex: 1; white-space: nowrap; }
+.monitoring-control--date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.monitoring-control--date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.monitoring-control--date input:disabled { cursor: progress; }
+.monitoring-control--division { width: 224px; }
+
+/* ---- Five stat cards; only Ketepatan Waktu is crimson (StatCard). */
+.monitoring-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-cards); margin-bottom: var(--space-cards); }
+.monitoring-stats > * { min-width: 0; }
+
+/* ---- Panels */
+.monitoring-panel { border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
+.monitoring-panel h2 { font-size: 1rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.4; }
+
+/* ---- Trend */
+.monitoring-trend { margin-bottom: var(--space-cards); padding: 20px 24px; }
+.monitoring-trend__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.monitoring-trend__head h2 { margin-right: auto; }
+.monitoring-legend { display: flex; flex-wrap: wrap; gap: 16px; color: var(--secondary); font-size: .75rem; font-weight: 600; }
+.monitoring-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.monitoring-legend li > span, .monitoring-plot__tip u { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 3px; }
+.monitoring-trend__scope { margin-top: 2px; color: var(--muted); font-size: .75rem; }
+.monitoring-trend__state { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; color: var(--secondary); font-size: var(--font-small); }
+.monitoring-plot { position: relative; display: flex; height: 165px; margin: 34px 0 30px 36px; }
+.monitoring-plot--loading { margin-left: 0; border-radius: 12px; background: var(--surface-hover); }
+.monitoring-plot__line { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--border); pointer-events: none; }
+.monitoring-plot__line span { position: absolute; right: calc(100% + 10px); top: -8px; color: var(--muted); font-size: .6875rem; }
+.monitoring-plot__day { position: relative; display: flex; flex: 1; align-items: flex-end; justify-content: center; gap: 7px;
+  border-radius: 8px 8px 0 0; cursor: default; }
+.monitoring-plot__day:hover, .monitoring-plot__day:focus { background: var(--surface-subtle); }
+.monitoring-plot__day i { position: relative; width: 17%; max-width: 20px; border-radius: 5px 5px 0 0; font-style: normal; }
+.monitoring-plot__day i b { position: absolute; bottom: calc(100% + 4px); left: 50%; width: 32px; transform: translateX(-50%);
+  color: var(--secondary); font-size: .6875rem; font-weight: 650; text-align: center; }
+.monitoring-plot__day small { position: absolute; top: calc(100% + 6px); color: var(--muted); font-size: .75rem; white-space: nowrap; }
+.monitoring-plot__day small.is-selected { color: var(--text); font-weight: 700; }
+.monitoring-plot__tip { position: absolute; bottom: 45%; z-index: 3; display: none; flex-direction: column; padding: 10px 14px;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--surface); box-shadow: 0 4px 12px rgb(15 23 42 / 10%);
+  color: var(--text); font-size: .75rem; line-height: 1.8; white-space: nowrap; }
+.monitoring-plot__tip > span { display: flex; align-items: center; gap: 6px; }
+.monitoring-plot__day:hover .monitoring-plot__tip, .monitoring-plot__day:focus .monitoring-plot__tip { display: flex; }
+.monitoring-plot__line + .monitoring-plot__day .monitoring-plot__tip { left: 0; }
+.monitoring-plot__day:last-child .monitoring-plot__tip { right: 0; }
+
+/* ---- Daftar absensi */
+.monitoring-list { container: monitoring-list / inline-size; overflow: hidden; }
+.monitoring-filters { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 22px; }
+.monitoring-filters h2 { display: flex; flex: none; align-items: center; gap: 5px; white-space: nowrap; scroll-margin-top: 86px; }
+.monitoring-count { padding: 3px 9px; border-radius: 14px; background: var(--surface-hover); color: var(--link); font-size: .75rem; font-weight: 600; }
+.monitoring-toolbar { display: grid; grid-template-columns: minmax(170px, 1fr) 160px 160px 40px auto; align-items: center; gap: 10px;
+  width: clamp(640px, 72%, 880px); max-width: 100%; }
+.monitoring-toolbar__reset { justify-content: center; padding: 0; cursor: pointer; }
+.monitoring-toolbar__export { justify-content: center; white-space: nowrap; cursor: pointer; }
+.monitoring-toolbar__export:disabled { cursor: not-allowed; opacity: .55; }
+.monitoring-toolbar :is(.monitoring-toolbar__reset, .monitoring-toolbar__export) > svg { color: var(--link); }
+.monitoring-list__alert { margin: 0 22px 12px; color: var(--error); font-size: var(--font-small); }
+
+.monitoring-scroll { overflow-x: auto; }
+.monitoring-table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; font-size: var(--font-small); }
+.monitoring-table :is(th, td) { height: 64px; padding: 0 20px; border-block: 1px solid var(--border-subtle); vertical-align: middle; }
+.monitoring-table th { height: 43px; background: var(--surface-subtle); color: var(--secondary); font-size: .75rem; font-weight: 600; }
+.monitoring-table tbody tr:hover { background: var(--page); }
+.monitoring-person { display: flex; align-items: center; gap: 10px; }
+.monitoring-person b { display: block; font-weight: 600; }
+.monitoring-person small { display: block; color: var(--muted); font-size: .75rem; }
+.monitoring-with-icon { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.monitoring-with-icon > svg { flex: none; color: var(--secondary); }
+.monitoring-cell-label { display: none; }
+.monitoring-detail-button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--link); font-weight: 600; }
+.monitoring-detail-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.monitoring-empty { padding: 24px; border-top: 1px solid var(--border-subtle); color: var(--secondary); text-align: center; }
+.monitoring-empty > * + * { margin-top: 12px; }
+.monitoring-empty b { color: var(--text); font-weight: 650; }
+.monitoring-link { margin: 0 4px; color: var(--link); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- Detail absensi (04D .check-*) and Panduan Deka */
+.monitoring-check__id { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: var(--brand-tint); }
+.monitoring-check__id b { display: block; font-weight: 650; }
+.monitoring-check__id small { display: block; color: var(--secondary); font-size: .75rem; }
+.monitoring-check__info { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 18px 0; font-size: var(--font-small); }
+.monitoring-check__info > div:nth-child(even) { justify-self: end; text-align: right; }
+.monitoring-check__evidence { margin: 10px 0 0; }
+.monitoring-check__photo, .monitoring-check__frame { display: block; width: 100%; height: clamp(130px, 32vh, 280px);
+  border-radius: 14px; background: var(--surface-hover); object-fit: contain; }
+.monitoring-check__frame--note { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 16px; color: var(--secondary); font-size: .8125rem; text-align: center; }
+.monitoring-check__evidence figcaption { margin-top: 8px; color: var(--muted); font-size: .75rem; }
+.monitoring-check__note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; color: var(--secondary); font-size: .8125rem; }
+.monitoring-guide p { color: var(--secondary); line-height: 1.6; }
+.monitoring-guide p + p { margin-top: 14px; }
+.monitoring-guide b { color: var(--text); font-weight: 650; }
+
+@container monitoring (max-width: 56.25rem) {
+  .monitoring-welcome { --bot-size: 125px; --bot-edge: 24px; min-height: 119px; padding-block: 14px; padding-left: 18px; }
+  .monitoring-welcome__hello { font-size: 1.375rem; }
+  .monitoring-welcome__brief { font-size: .8125rem; }
+  .monitoring-deka { margin-top: 7px; }
+  .monitoring-title { gap: 10px; }
+  .monitoring-title h1 { font-size: 1.25rem; }
+  .monitoring-title .monitoring-control { font-size: .75rem; }
+  .monitoring-control--division { width: 210px; }
+}
+@container monitoring (max-width: 53rem) {
+  .monitoring-plot__day i b { display: none; }
+  .monitoring-plot__day small { font-size: .625rem; }
+}
+@container monitoring (max-width: 50rem) {
+  .monitoring-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .monitoring-stats > :last-child { grid-column: 1 / -1; }
+}
+@container monitoring (max-width: 41.25rem) {
+  .monitoring-welcome { --bot-size: clamp(86px, 26vw, 118px); --bot-edge: 10px; min-height: 120px;
+    padding: 15px calc(var(--bot-size) + 16px) 15px 16px; }
+  .monitoring-deka img { bottom: 50%; transform: translateY(50%); }
+  .monitoring-welcome__hello { font-size: 1.25rem; }
+  .monitoring-welcome__brief { margin-top: 5px; font-size: .75rem; line-height: 1.5; }
+  .monitoring-title { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .monitoring-title h1 { grid-column: 1 / -1; font-size: 1.1875rem; }
+  .monitoring-title .monitoring-control { width: auto; }
+  .monitoring-trend { padding: 16px 10px; }
+  .monitoring-trend__head, .monitoring-trend__scope { padding-inline: 6px; }
+  .monitoring-plot { margin-left: 23px; }
+  .monitoring-plot__day { gap: 3px; }
+  .monitoring-plot__day i { width: 24%; }
+  .monitoring-plot__tip { font-size: .6875rem; }
+}
+@container monitoring (max-width: 20rem) {
+  .monitoring-title { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container monitoring-list (max-width: 54.375rem) {
+  .monitoring-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; }
+  .monitoring-toolbar { width: 100%; grid-template-columns: minmax(140px, 1fr) 150px 150px 40px auto; gap: 8px; }
+  .monitoring-toolbar .monitoring-control { gap: 5px; padding: 0 8px; font-size: .75rem; }
+  .monitoring-table :is(th, td) { padding-inline: 13px; }
+}
+@container monitoring-list (max-width: 40rem) {
+  .monitoring-toolbar { grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr) 40px;
+    grid-template-areas: "search search search reset" "status status sort sort" "export export export export"; }
+  .monitoring-toolbar__search { grid-area: search; }
+  .monitoring-toolbar__status { grid-area: status; }
+  .monitoring-toolbar__sort { grid-area: sort; }
+  .monitoring-toolbar__reset { grid-area: reset; }
+  .monitoring-toolbar__export { grid-area: export; }
+  .monitoring-toolbar .monitoring-control { padding: 0 7px; font-size: .75rem; }
+  /* Stacked rows: headers stay for assistive tech only; each value carries its own label. */
+  .monitoring-table, .monitoring-table tbody { display: block; white-space: normal; }
+  .monitoring-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .monitoring-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px;
+    padding: 14px 16px; border-top: 1px solid var(--border-subtle); }
+  .monitoring-table tbody td { display: flex; align-items: center; gap: 8px; min-width: 0; height: auto; padding: 0; border: 0; }
+  .monitoring-table td:nth-child(1) { grid-area: 1 / 1; }
+  .monitoring-table td:nth-child(4) { grid-area: 1 / 2; justify-self: end; }
+  .monitoring-table td:nth-child(2), .monitoring-table td:nth-child(3), .monitoring-table td:nth-child(5),
+  .monitoring-table td:nth-child(6) { grid-column: 1 / -1; }
+  .monitoring-table td:nth-child(6):not(:has(button)) { display: none; }
+  .monitoring-cell-label { display: inline-block; flex: none; width: 88px; color: var(--muted); font-size: .75rem; }
+  .monitoring-detail-button { min-height: 40px; }
+}
+@container monitoring-list (max-width: 20rem) {
+  .monitoring-toolbar .monitoring-control > svg:first-child { display: none; }
+  .monitoring-toolbar__reset > svg:first-child, .monitoring-toolbar__export > svg:first-child { display: inline; }
+}
+.monitoring-toolbar__reset:disabled { cursor: not-allowed; opacity: .55; }

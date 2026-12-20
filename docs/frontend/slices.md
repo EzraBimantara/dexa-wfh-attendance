@@ -28,11 +28,13 @@ Bukti implementasi, keputusan draft dan batas verifikasi: [s2-verification.md](s
 
 ## S3 — Riwayat, profil dan monitoring · 2,5 jam
 Deliverable: shared DataTable, pagination, Riwayat, Profil, statistik HRD, trend dan detail read-only.
-- [ ] Tanggal kerja lampau kosong tampil Tidak ada catatan di kalender dan tabel. Belum Absen HRD untuk tanggal itu nol.
-- [ ] Hari ini kosong 16:59:59 masih pending. Pukul 17:00 keluar dari pending. Setelah tengah malam menjadi TANPA_CATATAN.
-- [ ] Logout dari karyawan, masuk HRD pada scenario sama. Foto dapat dibuka hanya dari detail HRD.
-- [ ] Filter divisi memengaruhi lima metrik, pencarian tabel tidak. Ketepatan dengan penyebut nol tampil em dash.
-- [ ] Ubah foto profil memperbarui avatar. Export memuat seluruh hasil filter.
+- [x] Tanggal kerja lampau kosong tampil Tidak ada catatan di kalender dan tabel. Belum Absen HRD untuk tanggal itu nol.
+- [x] Hari ini kosong 16:59:59 masih pending. Pukul 17:00 keluar dari pending. Setelah tengah malam menjadi TANPA_CATATAN.
+- [x] Logout dari karyawan, masuk HRD pada scenario sama. Foto dapat dibuka hanya dari detail HRD.
+- [x] Filter divisi memengaruhi lima metrik, pencarian tabel tidak. Ketepatan dengan penyebut nol tampil em dash.
+- [x] Ubah foto profil memperbarui avatar. Export memuat seluruh hasil filter.
+
+Bukti implementasi, keputusan draft dan batas verifikasi: [s3a-verification.md](s3a-verification.md) dan [s3b-verification.md](s3b-verification.md).
 
 ## S4 — Master dan regression · 3 jam
 Deliverable: tambah, detail, ubah, soft delete, HTTP skeleton, audit akses dan responsivitas.

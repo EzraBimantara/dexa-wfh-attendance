@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { instantMs } from '../lib/date-time/wib'
+import { assertLocalDate, instantMs } from '../lib/date-time/wib'
 
 // Shared input rules for attendance.submit. The adapter validates with these schemas; the UI
 // may reuse them for early feedback. The photo is validated separately (lib/files/evidence).
@@ -27,4 +27,22 @@ export const historyFilterSchema = z.object({
   search: z.string().max(100).optional(),
   status: z.enum(['HADIR', 'TERLAMBAT', 'BELUM_ABSEN', 'TANPA_CATATAN']).optional(),
   sort: z.object({ field: z.enum(['date', 'lateMinutes']), direction: z.enum(['asc', 'desc']) }).optional(),
+})
+
+// monitoring.summary scope and monitoring.list filter (HRD). The date must be a real calendar
+// date; the adapter checks it against the available data range. Unknown keys are ignored.
+const localDate = z.string({ error: 'Gunakan format YYYY-MM-DD.' })
+  .refine(value => { try { assertLocalDate(value); return true } catch { return false } }, 'Gunakan format YYYY-MM-DD.')
+const divisionId = z.string().min(1).max(40).optional()
+
+export const monitoringScopeSchema = z.object({ date: localDate.optional(), divisionId })
+
+export const monitoringFilterSchema = z.object({
+  date: localDate,
+  divisionId,
+  page: z.number().int().min(1).max(1000),
+  pageSize: z.number().int().min(1).max(100),
+  search: z.string().max(100).optional(),
+  status: z.enum(['HADIR', 'TERLAMBAT', 'BELUM_ABSEN', 'TANPA_CATATAN']).optional(),
+  sort: z.object({ field: z.enum(['name', 'nik', 'checkedInAt']), direction: z.enum(['asc', 'desc']) }).optional(),
 })

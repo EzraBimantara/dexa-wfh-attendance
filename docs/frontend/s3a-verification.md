@@ -59,7 +59,7 @@ Gambar uji sintetis dibuat oleh skrip.
 - [x] Profil: data read-only, salin dengan fallback, jadwal dari `rules.ts`, absensi terakhir dengan batas dua bulan.
 - [x] Foto profil: validasi 2 MB/JPG/PNG, Batal tidak mengubah avatar, tersinkron tanpa logout, tidak disimpan ke localStorage.
 - [x] Isolasi akun: foto dan riwayat tidak terbawa ke akun lain (unit test).
-- [ ] Absensi baru muncul di Riwayat dan Profil tanpa reload. Key `history` mengandung `attendance` sehingga ikut `invalidateAfterSubmit`, tetapi belum diuji di browser.
+- [x] Absensi baru muncul di Riwayat dan Profil tanpa reload. Key `history` mengandung `attendance` sehingga ikut `invalidateAfterSubmit`. Diuji di browser pada alur integrasi S3B ([s3b-verification.md](s3b-verification.md)).
 
 ## Perbandingan visual dengan 04D
 

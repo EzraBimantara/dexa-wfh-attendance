@@ -1407,7 +1407,7 @@ describe('employees.self and the deferred methods', () => {
     assert.equal(fajar.division.code, 'QA')
   })
 
-  test('monitoring.photo: EMPLOYEE 403 even for an own record, HRD 501; attendance.history (S3A) is EMPLOYEE-only', async () => {
+  test('monitoring.photo: EMPLOYEE 403 even for an own record, HRD gets the evidence (S3B); attendance.history (S3A) is EMPLOYEE-only', async () => {
     const h = await employee()
     const record = await h.api.attendance.submit(payload())
     const filter = { month: '2026-12', page: 1, pageSize: 10 }
@@ -1416,7 +1416,8 @@ describe('employees.self and the deferred methods', () => {
     const own = await h.api.attendance.history(filter)
     assert.ok(own.items.some(day => day.kind === 'RECORDED' && day.record.id === record.id))
     await h.demo.login('ADMIN_HRD')
-    await apiError(h.api.monitoring.photo(record.id), 501, 'NOT_IMPLEMENTED')
+    const evidence = await h.api.monitoring.photo(record.id)
+    assert.ok(evidence instanceof Blob && evidence.size > 0)
     await apiError(h.api.attendance.history(filter), 403, 'FORBIDDEN')
     await h.api.auth.logout()
     await apiError(h.api.monitoring.photo(record.id), 401, 'UNAUTHENTICATED')

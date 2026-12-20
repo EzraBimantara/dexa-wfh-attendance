@@ -31,11 +31,25 @@ export interface MockRuntime {
 // Every request is bound to the context it started in. A logout, account switch, scenario
 // switch or reset bumps the revision or replaces the dataset; the stale request is then
 // dropped as an abort instead of reading or writing the new context.
-interface Snapshot { revision: number; scenario: DemoScenario; dataset: Dataset; userId: string | null }
+export interface Snapshot { revision: number; scenario: DemoScenario; dataset: Dataset; userId: string | null }
+
+export function contextGuard(runtime: MockRuntime) {
+  return {
+    snapshot(): Snapshot {
+      return { revision: runtime.revision(), scenario: runtime.scenario(), dataset: runtime.dataset(), userId: runtime.store.session?.id ?? null }
+    },
+    assertCurrent(snap: Snapshot, user: User | null) {
+      if (runtime.revision() !== snap.revision || runtime.scenario() !== snap.scenario ||
+        runtime.dataset() !== snap.dataset || (user?.id ?? null) !== snap.userId) {
+        throw new DOMException('Konteks sesi atau skenario berubah.', 'AbortError')
+      }
+    },
+  }
+}
 
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/
 
-const clone = <T>(value: T): T => structuredClone(value)
+export const clone = <T>(value: T): T => structuredClone(value)
 
 export function monthDates(month: Month): LocalDate[] {
   const match = MONTH.exec(month)
@@ -53,11 +67,11 @@ function employeeOf(user: User | null): string {
   return user.employeeId
 }
 
-function recordOf(dataset: Dataset, employeeId: string, date: LocalDate): AttendanceRecord | null {
+export function recordOf(dataset: Dataset, employeeId: string, date: LocalDate): AttendanceRecord | null {
   return dataset.records.find(row => row.employeeId === employeeId && row.date === date) ?? null
 }
 
-function scoped<V>(maps: Map<DemoScenario, Map<string, V>>, scenario: DemoScenario): Map<string, V> {
+export function scoped<V>(maps: Map<DemoScenario, Map<string, V>>, scenario: DemoScenario): Map<string, V> {
   let map = maps.get(scenario)
   if (!map) { map = new Map(); maps.set(scenario, map) }
   return map
@@ -167,15 +181,7 @@ export function createMockAttendance(runtime: MockRuntime): {
   self: ApiClient['employees']['self']
   updateOwnPhoto: ApiClient['employees']['updateOwnPhoto']
 } {
-  function snapshot(): Snapshot {
-    return { revision: runtime.revision(), scenario: runtime.scenario(), dataset: runtime.dataset(), userId: runtime.store.session?.id ?? null }
-  }
-  function assertCurrent(snap: Snapshot, user: User | null) {
-    if (runtime.revision() !== snap.revision || runtime.scenario() !== snap.scenario ||
-      runtime.dataset() !== snap.dataset || (user?.id ?? null) !== snap.userId) {
-      throw new DOMException('Konteks sesi atau skenario berubah.', 'AbortError')
-    }
-  }
+  const { snapshot, assertCurrent } = contextGuard(runtime)
   // Every date of the month, classified by rules.ts. Days outside the employee's active
   // interval (including dates before the seeded period) are INELIGIBLE, never TANPA_CATATAN.
   function classifyMonth(snap: Snapshot, employeeId: string, month: Month) {

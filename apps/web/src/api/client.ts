@@ -3,7 +3,7 @@ import type {
   AttendanceDay, AttendanceRecord, AttendanceState, AttendanceSubmitInput,
   CreateEmployeeInput, DashboardSummary, DemoScenario, DemoState, Division, Employee,
   EmployeeAttendanceSummary, EmployeeFilter, HistoryFilter, LoginInput,
-  MonitoringDetailData, MonitoringFilter, MonitoringScope, MonitoringRow,
+  MonitoringDetailData, MonitoringFilter, MonitoringRow, MonitoringSummaryQuery,
   Month, Page, RequestOptions as Opt, Role, UpdateEmployeeInput, User
 } from '../types'
 
@@ -32,7 +32,7 @@ export interface ApiClient {
   }
   monitoring: {
     list(filter: MonitoringFilter, opt?: Opt): Promise<Page<MonitoringRow>>
-    summary(scope: MonitoringScope, opt?: Opt): Promise<DashboardSummary>
+    summary(scope: MonitoringSummaryQuery, opt?: Opt): Promise<DashboardSummary>
     detail(id: string, opt?: Opt): Promise<MonitoringDetailData>
     photo(id: string, opt?: Opt): Promise<Blob>
     employeeHistory(employeeId: string, filter: HistoryFilter, opt?: Opt):
