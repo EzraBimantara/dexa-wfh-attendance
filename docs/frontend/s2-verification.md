@@ -44,14 +44,14 @@ Node v24.24.0 / npm 11.21.3 (portable `.s0-tools`).
 | `node scripts/s2-browser-check.mjs` (dev) | — | PASS, **36/36** |
 | `... http://127.0.0.1:4173 --production` | — | PASS, 7/7 (tanpa demo, tanpa lokasi simulasi, lab 404, tanpa chunk dev) |
 | `... http://127.0.0.1:4174 --http` | — | PASS, 4/4 |
-| `node scripts/s1-browser-check.mjs` (dev, regresi) | 29/29 (S1) | **28/29, 1 FAIL intermiten** (lihat di bawah) |
+| `node scripts/s1-browser-check.mjs` (dev, regresi) | 29/29 (S1) | **29/29** setelah perbaikan predikat test (sebelumnya 28/29 intermiten, lihat di bawah) |
 | S1 production / HTTP (regresi) | 5/5, 4/4 | PASS 5/5, 4/4 |
 | `npm run test:browser` (S0, dev) | PASS | PASS |
 | `git diff --check` | — | bersih |
 
 Cek dev S2 mencakup keenam preset (badge, countdown, tombol), dialog (lokasi, kamera palsu Edge, kamera ditolak lalu unggah JPEG valid, file > 5 MiB dan bukan gambar ditolak, tombol konfirmasi nonaktif dengan alasan), submit 07.30 (Hadir) dan 08.12 (Terlambat N menit) setelah reset, klik ganda = satu record, tidak ada foto/koordinat di DOM setelah sukses, receipt metadata saja, probe `monitoring.photo` sebagai karyawan = 403, kalender (hover, keyboard, sentuh, filter, batas bulan), pill chart, pindah HRD lalu kembali, logout saat kamera hidup, gangguan + retry tanpa record ganda, reduced motion, overflow 1440/390/320, viewport pendek, mobile 390 dan console bersih.
 
-**Regresi S1 yang belum selesai.** `failure-and-retry` (login dengan simulasi gangguan 20%) gagal pada 3 dari 4 run penuh: setelah beberapa kali login berhasil ke dashboard S2 lalu logout, pada percobaan yang kena gangguan jaringan field kata sandi sudah kosong saat "Coba lagi" diklik, sehingga validasi form menahan retry. Dengan route dashboard dikembalikan sementara ke placeholder S1, cek yang sama lulus 29/29; probe terarah (urutan login–dashboard–logout yang sama) tidak bisa mereproduksinya. Akar masalah belum ditemukan dan perlu ditelusuri sebelum S2 dinyatakan bebas regresi.
+**Regresi S1 `failure-and-retry` (selesai, bug test).** Cek ini gagal intermiten dengan "Timeout 3000 ms: retry started". Predikat menunggu `$('.login-card form[aria-busy="true"]') || …` mengembalikan elemen `<form>`. CDP `returnByValue` tidak bisa menserialisasinya ("Object reference chain is too long", akibat properti expando React yang siklik), dan `until()` menganggap error itu sebagai "belum". Jendela busy retry tidak pernah terlihat. Bila retry pertama kembali terkena simulasi gangguan 20%, cek habis waktu. Aplikasi berperilaku benar: klik mencapai "Coba lagi", retry dimulai dan field kata sandi tetap terisi. Kesan "kata sandi kosong" berasal dari screenshot kegagalan: `shot()` sengaja mengosongkan kata sandi sebelum memotret, lalu react-hook-form memvalidasi ulang. Dashboard S2 tidak berperan. Dengan `Math.random` halaman dikendalikan agar retry pertama pasti gagal lagi, predikat lama gagal 6/6 (setup HRD tanpa dashboard maupun karyawan), sedangkan predikat yang dibungkus `!!(…)` lulus 6/6.
 
 **Review kode.** Review adversarial dimensi privasi dan kebenaran logika selesai; temuan yang dikonfirmasi sudah diperbaiki: dialog bisa tertutup paksa saat submit (Escape berulang) sambil menyimpan foto/koordinat, refresh batas waktu tidak pernah terpicu, jam berjangkar ke `serverNow` lama dari cache, batas bawah `?month`, retry chart pada query nonaktif, tombol "Coba lagi" setelah tanggal berganti, dan state belum SUDAH_ABSEN bila refetch setelah sukses gagal. Dimensi lifecycle/aksesibilitas dan visual dihentikan sebelum selesai untuk menghemat kuota.
 
@@ -61,7 +61,6 @@ Komposisi, proporsi, kartu ink ClockCard, tile, rail, kalender, chart, StatCard 
 
 ## Batas dan hal tertunda
 
-- Regresi S1 `failure-and-retry` di atas.
 - Mock bukan keamanan production. Konkurensi hanya atomik di satu tab: dua tab memiliki store memory masing-masing dan penulisan localStorage terakhir menang; idempotency key hanya in-memory. Unique constraint backend tetap diperlukan.
 - `attendance.state` belum mempertimbangkan eligibility (karyawan yang belum eligible hari ini melihat state normal, submit ditolak 422). Relevan saat S4 menambah karyawan.
 - Seed hanya mencakup 14 tanggal (mulai 5 Desember), sehingga navigasi bulan sebelum Desember dinonaktifkan dan tidak bisa diuji pada data seed.
@@ -94,4 +93,4 @@ Screenshot (diabaikan Git): `apps/web/.browser-artifacts/s2/01-dashboard-before-
 
 ## Kesiapan review
 
-Seluruh acceptance criteria S2 di slices.md terbukti lewat cek browser dan test unit. Namun regresi S1 `failure-and-retry` belum terselesaikan, dan review visual, lifecycle serta aksesibilitas belum selesai, sehingga S2 belum memenuhi syarat "semua pemeriksaan wajib lulus". Atas keputusan pengguna, satu commit lokal dibuat sebagai **checkpoint implementasi** dengan pesan "feat(web): implement employee dashboard and attendance submission" (hash: `git log -1 --oneline` pada branch ini). S2 belum siap direview sebagai final sampai regresi S1 diperbaiki dan review yang tertunda diselesaikan.
+Seluruh acceptance criteria S2 di slices.md terbukti lewat cek browser dan test unit. Regresi S1 `failure-and-retry` sudah diselesaikan lewat perbaikan test (commit terpisah). Namun review visual, lifecycle serta aksesibilitas belum selesai, sehingga S2 belum memenuhi syarat "semua pemeriksaan wajib lulus". Atas keputusan pengguna, satu commit lokal dibuat sebagai **checkpoint implementasi** dengan pesan "feat(web): implement employee dashboard and attendance submission" (hash: `git log -1 --oneline` pada branch ini). S2 belum siap direview sebagai final sampai review yang tertunda diselesaikan.

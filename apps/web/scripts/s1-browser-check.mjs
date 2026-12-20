@@ -991,7 +991,10 @@ async function devChecks() {
     while (retries < 40) {
       retries++
       await click(`visibleByText('.login-card form [role="alert"] button', 'Coba lagi')`, 'Coba lagi')
-      await until(`$('.login-card form[aria-busy="true"]') || !txt($('.login-card form [role="alert"]')) || (${landed(E)})`, { timeout: 3000, label: 'retry started' })
+      // !! keeps the result serializable: a matched <form> cannot be returned by value (React's
+      // cyclic expando props), and until() would swallow that CDP error as "not yet". Without it
+      // a retry that hits the simulated failure again (20%) timed out here.
+      await until(`!!($('.login-card form[aria-busy="true"]') || !txt($('.login-card form [role="alert"]')) || (${landed(E)}))`, { timeout: 3000, label: 'retry started' })
       outcome = await until(OUTCOME, { timeout: 10000, label: `retry ${retries} outcome` })
       if (outcome === 'landed') break
       ensure(outcome === 'network', `unexpected retry outcome: ${outcome}`)
