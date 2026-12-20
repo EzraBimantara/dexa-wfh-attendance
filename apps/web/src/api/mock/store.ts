@@ -16,6 +16,9 @@ export class MockStore {
   readonly locations = new Map<DemoScenario, Map<string, AttendanceLocation>>()
   // Idempotency keys per scenario: "<employeeId>:<key>" -> payload fingerprint + record id.
   readonly idempotency = new Map<DemoScenario, Map<string, { fingerprint: string; recordId: string }>>()
+  // Profile photos per scenario: employeeId -> object URL of the adapter's own Blob copy. Kept
+  // apart from attendance evidence; the persisted dataset keeps avatarUrl null.
+  readonly profilePhotos = new Map<DemoScenario, Map<string, string>>()
 
   constructor(storage?: StoragePort, private readonly notice: (value: StorageNotice) => void = () => {}) {
     this.storage = storage
@@ -57,6 +60,8 @@ export class MockStore {
     this.photos.delete(scenario)
     this.locations.delete(scenario)
     this.idempotency.delete(scenario)
+    for (const url of this.profilePhotos.get(scenario)?.values() ?? []) URL.revokeObjectURL(url)
+    this.profilePhotos.delete(scenario)
     this.save(dataset)
     return this.envelope.scenarios[scenario]!
   }

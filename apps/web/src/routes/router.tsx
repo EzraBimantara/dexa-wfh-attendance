@@ -19,6 +19,15 @@ const S2_LAB_PATH = '/__dev/s2-lab'
 // focuses its heading once the chunk has rendered.
 const EmployeeDashboardPage = lazy(() => import('../features/employee-dashboard/EmployeeDashboardPage')
   .then(module => ({ default: module.EmployeeDashboardPage })))
+const EmployeeHistoryPage = lazy(() => import('../features/employee-history/EmployeeHistoryPage')
+  .then(module => ({ default: module.EmployeeHistoryPage })))
+const ProfilePage = lazy(() => import('../features/profile/ProfilePage').then(module => ({ default: module.ProfilePage })))
+// S2–S3A pages replace their placeholders; S3B–S4 pages stay placeholders.
+const pages: Record<string, ReturnType<typeof lazy>> = {
+  '/employee/dashboard': EmployeeDashboardPage,
+  '/employee/history': EmployeeHistoryPage,
+  '/employee/profile': ProfilePage,
+}
 const pageFallback = <div aria-busy="true" aria-label="Memuat halaman"><Skeleton variant="line" count={2} /><div className="mt-6"><Skeleton variant="card" /></div></div>
 
 export function AppRouter() {
@@ -37,13 +46,13 @@ export function AppRouter() {
     <Route path="/" element={<RootRedirect />} />
     <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
     <Route element={<RequireSession><AppShell /></RequireSession>}>
-      {privateRoutes.map(route => <Route key={route.path} path={route.path}
-        element={<RequireRole role={route.role}>
-          {/* S2 replaces the employee dashboard placeholder; S3–S4 pages stay placeholders. */}
-          {route.path === '/employee/dashboard'
-            ? <Suspense fallback={pageFallback}><EmployeeDashboardPage /></Suspense>
-            : <PlaceholderPage route={route} />}
-        </RequireRole>} />)}
+      {privateRoutes.map(route => {
+        const Page = pages[route.path]
+        return <Route key={route.path} path={route.path}
+          element={<RequireRole role={route.role}>
+            {Page ? <Suspense fallback={pageFallback}><Page /></Suspense> : <PlaceholderPage route={route} />}
+          </RequireRole>} />
+      })}
       <Route path="/403" element={<AccessDeniedPage />} />
     </Route>
     <Route path="*" element={<NotFoundPage />} />

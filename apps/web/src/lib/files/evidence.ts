@@ -17,6 +17,15 @@ export const evidenceMessages: Record<EvidenceIssue, string> = {
   UNREADABLE: 'Foto tidak dapat dibaca. Ambil ulang atau pilih file lain.',
 }
 
+// Profile photo (employees.updateOwnPhoto): JPG/PNG, 2 MiB, never attendance evidence.
+export const PROFILE_PHOTO_MAX_BYTES = 2 * 1024 * 1024
+export const profilePhotoMessages: Record<EvidenceIssue, string> = {
+  EMPTY: 'File foto kosong. Pilih file lain.',
+  TOO_LARGE: 'Ukuran foto profil maksimal 2 MB.',
+  UNSUPPORTED_TYPE: 'Gunakan foto berformat JPG atau PNG.',
+  UNREADABLE: 'Foto tidak dapat dibaca. Pilih file lain.',
+}
+
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const
 
 // The declared MIME type and file name are never trusted; only the leading bytes count.
@@ -78,10 +87,11 @@ export function readImageHeader(bytes: Uint8Array): { type: EvidenceType; width:
   return size ? { type, ...size } : null
 }
 
-// Size is checked before reading so an oversized file is never loaded into memory.
-export async function inspectEvidence(file: Blob): Promise<EvidenceInspection> {
+// Size is checked before reading so an oversized file is never loaded into memory. Profile
+// photos use the same checks with their own limit (PROFILE_PHOTO_MAX_BYTES).
+export async function inspectEvidence(file: Blob, maxBytes: number = EVIDENCE_MAX_BYTES): Promise<EvidenceInspection> {
   if (file.size === 0) return { ok: false, issue: 'EMPTY' }
-  if (file.size > EVIDENCE_MAX_BYTES) return { ok: false, issue: 'TOO_LARGE' }
+  if (file.size > maxBytes) return { ok: false, issue: 'TOO_LARGE' }
   let bytes: Uint8Array
   try { bytes = new Uint8Array(await file.arrayBuffer()) } catch { return { ok: false, issue: 'UNREADABLE' } }
   if (!sniffImageType(bytes)) return { ok: false, issue: 'UNSUPPORTED_TYPE' }

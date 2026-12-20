@@ -1407,13 +1407,14 @@ describe('employees.self and the deferred methods', () => {
     assert.equal(fajar.division.code, 'QA')
   })
 
-  test('monitoring.photo: EMPLOYEE 403 even for an own record, HRD 501; attendance.history stays 501 behind its role check', async () => {
+  test('monitoring.photo: EMPLOYEE 403 even for an own record, HRD 501; attendance.history (S3A) is EMPLOYEE-only', async () => {
     const h = await employee()
     const record = await h.api.attendance.submit(payload())
     const filter = { month: '2026-12', page: 1, pageSize: 10 }
     await apiError(h.api.monitoring.photo(record.id), 403, 'FORBIDDEN')
     await apiError(h.api.monitoring.photo('tidak-ada'), 403, 'FORBIDDEN')
-    await apiError(h.api.attendance.history(filter), 501, 'NOT_IMPLEMENTED')
+    const own = await h.api.attendance.history(filter)
+    assert.ok(own.items.some(day => day.kind === 'RECORDED' && day.record.id === record.id))
     await h.demo.login('ADMIN_HRD')
     await apiError(h.api.monitoring.photo(record.id), 501, 'NOT_IMPLEMENTED')
     await apiError(h.api.attendance.history(filter), 403, 'FORBIDDEN')

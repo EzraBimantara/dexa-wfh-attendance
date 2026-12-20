@@ -2,10 +2,14 @@ import type { ApiClient } from '../client'
 import type {
   AttendanceLocation, AttendanceRecord, DemoScenario, Employee, Instant, LocalDate, Month, User
 } from '../../types'
+import { queryHistory } from '../../lib/attendance/history'
 import { attendanceRules } from '../../lib/attendance/rules'
 import { wibParts } from '../../lib/date-time/wib'
-import { EVIDENCE_MAX_BYTES, evidenceMessages, readImageHeader, sniffImageType } from '../../lib/files/evidence'
-import { attendanceLocationSchema, idempotencyKeySchema } from '../attendance-schema'
+import {
+  EVIDENCE_MAX_BYTES, evidenceMessages, inspectEvidence, PROFILE_PHOTO_MAX_BYTES, profilePhotoMessages,
+  readImageHeader, sniffImageType,
+} from '../../lib/files/evidence'
+import { attendanceLocationSchema, historyFilterSchema, idempotencyKeySchema } from '../attendance-schema'
 import { DEMO_LOCATION } from '../demo-options'
 import { ApiError } from '../errors'
 import type { Dataset } from './schema'
@@ -142,9 +146,26 @@ async function prepare(input: unknown): Promise<PreparedSubmit> {
   }
 }
 
+// Validation of a profile photo before it is stored: JPG/PNG by content, readable, 2 MiB.
+async function prepareProfilePhoto(input: unknown): Promise<Blob> {
+  if (!(input instanceof Blob)) {
+    throw new ApiError(422, 'VALIDATION_ERROR', 'Foto profil wajib diisi.', { photo: ['Foto profil wajib diisi.'] })
+  }
+  const inspection = await inspectEvidence(input, PROFILE_PHOTO_MAX_BYTES)
+  if (!inspection.ok) {
+    const message = profilePhotoMessages[inspection.issue]
+    throw inspection.issue === 'TOO_LARGE'
+      ? new ApiError(413, 'PHOTO_TOO_LARGE', message, { photo: [message] })
+      : new ApiError(422, 'INVALID_PHOTO', message, { photo: [message] })
+  }
+  // The store keeps its own copy, detached from the File the UI holds.
+  return new Blob([await input.arrayBuffer()], { type: inspection.type })
+}
+
 export function createMockAttendance(runtime: MockRuntime): {
-  attendance: Pick<ApiClient['attendance'], 'state' | 'calendar' | 'submit' | 'receipt'>
+  attendance: Pick<ApiClient['attendance'], 'state' | 'calendar' | 'submit' | 'receipt' | 'history'>
   self: ApiClient['employees']['self']
+  updateOwnPhoto: ApiClient['employees']['updateOwnPhoto']
 } {
   function snapshot(): Snapshot {
     return { revision: runtime.revision(), scenario: runtime.scenario(), dataset: runtime.dataset(), userId: runtime.store.session?.id ?? null }
@@ -154,6 +175,25 @@ export function createMockAttendance(runtime: MockRuntime): {
       runtime.dataset() !== snap.dataset || (user?.id ?? null) !== snap.userId) {
       throw new DOMException('Konteks sesi atau skenario berubah.', 'AbortError')
     }
+  }
+  // Every date of the month, classified by rules.ts. Days outside the employee's active
+  // interval (including dates before the seeded period) are INELIGIBLE, never TANPA_CATATAN.
+  function classifyMonth(snap: Snapshot, employeeId: string, month: Month) {
+    const now = runtime.now()
+    return monthDates(month).map(date => clone(attendanceRules.classifyDay({
+      date, serverNow: now,
+      eligible: isEligible(snap.dataset, employeeId, date),
+      record: recordOf(snap.dataset, employeeId, date),
+    })))
+  }
+  function activeEmployee(snap: Snapshot, employeeId: string): Employee {
+    const employee = snap.dataset.employees.find(row => row.id === employeeId)
+    if (!employee || !employee.active || employee.deletedAt) {
+      throw new ApiError(401, 'UNAUTHENTICATED', 'Silakan masuk terlebih dahulu.')
+    }
+    // The in-memory profile photo (if any) replaces the persisted null avatar.
+    const photo = runtime.store.profilePhotos.get(snap.scenario)?.get(employeeId)
+    return { ...clone(employee), avatarUrl: photo ?? employee.avatarUrl } as Employee
   }
 
   return {
@@ -176,14 +216,25 @@ export function createMockAttendance(runtime: MockRuntime): {
           if (typeof month !== 'string' || !MONTH.test(month)) {
             throw new ApiError(422, 'INVALID_MONTH', 'Bulan tidak valid.', { month: ['Gunakan format YYYY-MM.'] })
           }
-          const now = runtime.now()
-          // Every date of the month. Days outside the employee's active interval (including
-          // dates before the seeded period) are INELIGIBLE, never TANPA_CATATAN.
-          return monthDates(month).map(date => clone(attendanceRules.classifyDay({
-            date, serverNow: now,
-            eligible: isEligible(snap.dataset, employeeId, date),
-            record: recordOf(snap.dataset, employeeId, date),
-          })))
+          return classifyMonth(snap, employeeId, month)
+        }, { role: 'EMPLOYEE', opt })
+      },
+
+      // Own history only (the session decides the employee): eligible working days of one month
+      // up to today, filtered, sorted, then paginated (lib/attendance/history.ts).
+      history: (filter, opt) => {
+        const snap = snapshot()
+        return runtime.transport.request(user => {
+          assertCurrent(snap, user)
+          const employeeId = employeeOf(user)
+          const parsed = historyFilterSchema.safeParse(filter)
+          if (!parsed.success) {
+            const fields: Record<string, string[]> = {}
+            for (const issue of parsed.error.issues) (fields[issue.path.map(String).join('.') || 'filter'] ??= []).push(issue.message)
+            if (fields.month) throw new ApiError(422, 'INVALID_MONTH', 'Bulan tidak valid.', fields)
+            throw new ApiError(422, 'VALIDATION_ERROR', 'Filter riwayat tidak valid.', fields)
+          }
+          return queryHistory(classifyMonth(snap, employeeId, parsed.data.month), parsed.data)
         }, { role: 'EMPLOYEE', opt })
       },
 
@@ -260,12 +311,25 @@ export function createMockAttendance(runtime: MockRuntime): {
       const snap = snapshot()
       return runtime.transport.request(user => {
         assertCurrent(snap, user)
+        return activeEmployee(snap, employeeOf(user))
+      }, { role: 'EMPLOYEE', opt })
+    },
+
+    // Own profile photo only. The Blob stays in memory for this tab (object URL per scenario and
+    // employee); nothing reaches localStorage, so a reload shows the initials again.
+    updateOwnPhoto: (file, opt) => {
+      const snap = snapshot()
+      return runtime.transport.request(async user => {
         const employeeId = employeeOf(user)
-        const employee = snap.dataset.employees.find(row => row.id === employeeId)
-        if (!employee || !employee.active || employee.deletedAt) {
-          throw new ApiError(401, 'UNAUTHENTICATED', 'Silakan masuk terlebih dahulu.')
-        }
-        return clone(employee) as Employee
+        const photo = await prepareProfilePhoto(file)
+        assertCurrent(snap, user)
+        activeEmployee(snap, employeeId)
+        const photos = scoped(runtime.store.profilePhotos, snap.scenario)
+        const previous = photos.get(employeeId)
+        photos.set(employeeId, URL.createObjectURL(photo))
+        // Images already painted keep their pixels; only the replaced URL stops resolving.
+        if (previous) URL.revokeObjectURL(previous)
+        return activeEmployee(snap, employeeId)
       }, { role: 'EMPLOYEE', opt })
     },
   }
