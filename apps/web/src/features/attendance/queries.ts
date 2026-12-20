@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { domainKey } from '../../api/query-keys'
-import type { AttendanceLocation, AttendanceState, Instant, Month, User } from '../../types'
+import type { AttendanceLocation, AttendanceState, HistoryFilter, Instant, Month, User } from '../../types'
 import { useAuth } from '../auth/auth-context'
 import { anchorFrom, liveMs, nextBoundaryMs } from './clock-sync'
 import { createKeyManager, settleSubmit } from './submit-flow'
@@ -20,6 +20,7 @@ export const attendanceKeys = {
   state: (user: User) => domainKey(MODE, null, user, 'attendance', 'state'),
   calendar: (user: User, month: Month) => domainKey(MODE, null, user, 'attendance', 'calendar', month),
   receipt: (user: User, id: string) => domainKey(MODE, null, user, 'attendance', 'receipt', id),
+  history: (user: User, filter: HistoryFilter) => domainKey(MODE, null, user, 'attendance', 'history', filter),
   self: (user: User) => domainKey(MODE, null, user, 'employees', 'self'),
 }
 
@@ -66,6 +67,20 @@ export function useAttendanceReceipt(id: string | null) {
     queryFn: ({ signal }) => api.attendance.receipt(id as string, { signal }),
     enabled: !!user && !!id,
     staleTime: 30_000,
+  })
+}
+
+// One page of own history. While a filter, sort or page of the same month loads, the previous
+// rows stay visible (aria-busy); a different month never shows the old month's rows.
+export function useAttendanceHistory(filter: HistoryFilter | null) {
+  const { api, user } = useEmployee()
+  return useQuery({
+    queryKey: user && filter ? attendanceKeys.history(user, filter) : disabled('history'),
+    queryFn: ({ signal }) => api.attendance.history(filter as HistoryFilter, { signal }),
+    enabled: !!user && !!filter,
+    staleTime: 30_000,
+    placeholderData: (previous, previousQuery) =>
+      (previousQuery?.queryKey.at(-1) as HistoryFilter | undefined)?.month === filter?.month ? previous : undefined,
   })
 }
 

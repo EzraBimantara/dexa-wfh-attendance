@@ -39,10 +39,17 @@ export function createMockClient(options: {
   // older revision is discarded after latency instead of overwriting the newer session.
   let revision = 0
   let failureEnabled = false
+  // The in-memory profile photo of this tab (updateOwnPhoto) is part of the session identity,
+  // so the topbar follows it without a new login. The dataset itself keeps avatarUrl null.
+  function withPhoto(user: User): User {
+    if (user.role !== 'EMPLOYEE') return user
+    const photo = store.profilePhotos.get(scenario)?.get(user.employeeId)
+    return photo ? { ...user, avatarUrl: photo } : user
+  }
   function currentSession(): User | null {
     const session = activeSession(store.session, dataset)
     if (!session) store.clearSession()
-    return session
+    return session && withPhoto(session)
   }
   const transport = createTransport({ random: options.random, delay: options.delay, session: currentSession })
   function assertRevision(expected: number) {
@@ -50,7 +57,7 @@ export function createMockClient(options: {
   }
   function startSession(user: User): User {
     store.session = user
-    return { ...user }
+    return withPhoto({ ...user })
   }
   const pending = (role: Role, opt?: RequestOptions): Promise<never> => transport.request(notImplemented, { role, opt })
   // S2 employee attendance operations. Getters keep them bound to the live scenario, dataset
@@ -90,13 +97,9 @@ export function createMockClient(options: {
       divisions: opt => pending('ADMIN_HRD', opt), list: (_filter, opt) => pending('ADMIN_HRD', opt),
       detail: (_id, opt) => pending('ADMIN_HRD', opt), create: (_input, opt) => pending('ADMIN_HRD', opt),
       update: (_id, _input, opt) => pending('ADMIN_HRD', opt), softDelete: (_id, opt) => pending('ADMIN_HRD', opt),
-      self: domain.self, updateOwnPhoto: (_file, opt) => pending('EMPLOYEE', opt),
+      self: domain.self, updateOwnPhoto: domain.updateOwnPhoto,
     },
-    attendance: {
-      ...domain.attendance,
-      // Riwayat belongs to S3 and stays an explicit 501 (after the role check).
-      history: (_filter, opt) => pending('EMPLOYEE', opt),
-    },
+    attendance: domain.attendance,
     monitoring: {
       list: (_filter, opt) => pending('ADMIN_HRD', opt), summary: (_scope, opt) => pending('ADMIN_HRD', opt),
       detail: (_id, opt) => pending('ADMIN_HRD', opt), photo: (_id, opt) => pending('ADMIN_HRD', opt),

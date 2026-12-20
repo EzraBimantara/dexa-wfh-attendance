@@ -17,3 +17,14 @@ export const attendanceLocationSchema = z.object({
 // when they stay within a conservative token alphabet.
 export const idempotencyKeySchema = z.string({ error: 'Idempotency key wajib diisi.' })
   .regex(/^[A-Za-z0-9_-]{16,128}$/, 'Idempotency key tidak valid.')
+
+// attendance.history filter (HistoryFilter). Unknown keys are ignored; values outside these
+// bounds are a 422 instead of being guessed. pageSize 100 covers a whole month for exports.
+export const historyFilterSchema = z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Gunakan format YYYY-MM.'),
+  page: z.number().int().min(1).max(1000),
+  pageSize: z.number().int().min(1).max(100),
+  search: z.string().max(100).optional(),
+  status: z.enum(['HADIR', 'TERLAMBAT', 'BELUM_ABSEN', 'TANPA_CATATAN']).optional(),
+  sort: z.object({ field: z.enum(['date', 'lateMinutes']), direction: z.enum(['asc', 'desc']) }).optional(),
+})
