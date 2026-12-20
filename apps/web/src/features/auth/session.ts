@@ -116,6 +116,9 @@ export function createSessionController(options: {
     })) ?? false,
     changeDemo: async action => (await exclusive(async () => {
       demo()
+      // A scenario switch or reset replaces the dataset: per-session UI resources (camera
+      // streams, preview URLs, an open attendance dialog holding evidence) end with it.
+      endLocalSession()
       await clearUserQueries(client)
       await action()
       await clearUserQueries(client)

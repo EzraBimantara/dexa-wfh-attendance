@@ -1,0 +1,58 @@
+/* AttendanceSuccess and AttendanceReceipt: 04D .success and .capture.receipt mapped to tokens.
+   No new colours: every colour is a token from tokens.css (the skeleton bones on the tint reuse
+   the identity divider's ink mix). Literal px values are 04D geometry that has no token. */
+
+/* Success: centred Deka (04D #modal .success > img, 138 px, contain), heading, date line, badge. */
+.attendance-success { display: flex; flex-direction: column; align-items: center; padding: 0 4px 8px; text-align: center; }
+.attendance-success__deka { display: block; width: 138px; height: 138px; object-fit: contain; margin-bottom: 17px; user-select: none; }
+
+/* Receipt: two cards below the identity header (04D .capture.receipt > .requirement).
+   Stacked below 640 px (04D 720 px mapped to the 640 px breakpoint), two equal columns above. */
+.attendance-receipt__cards { display: grid; gap: 12px; margin-top: 18px; }
+.attendance-receipt__card { display: flex; flex-direction: column; min-width: 0; padding: 13px;
+  border: 1px solid var(--border); border-radius: var(--radius-tile); background: var(--surface); }
+.attendance-receipt__card-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+  font-size: var(--font-body); font-weight: 650; line-height: 1.32; color: var(--text); }
+.attendance-receipt__card-title svg { flex: none; width: 17px; height: 17px; color: var(--secondary); }
+/* Canvas panel where 04D has the map and the photo stage (04D .info look, radius-button 12);
+   both panels fill their card so the two cards stay level. */
+.attendance-receipt__panel { flex: 1 1 auto; min-width: 0; padding: 12px 14px; border-radius: var(--radius-button); background: var(--page); }
+/* 04D .position b: the coarse location label. */
+.attendance-receipt__value { font-size: var(--font-body); font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; color: var(--text); }
+.attendance-receipt__value[data-empty] { color: var(--secondary); }
+.attendance-receipt__hint { display: flex; align-items: flex-start; gap: 6px; margin-top: 4px;
+  font-size: var(--font-small); line-height: 1.5; color: var(--secondary); text-wrap: pretty; }
+.attendance-receipt__hint svg { flex: none; width: 14px; height: 14px; margin-top: 3px; }
+/* Privacy notice in place of the photo: lock icon and secondary text. */
+.attendance-receipt__privacy { display: flex; align-items: flex-start; gap: 10px; font-size: var(--font-small); line-height: 1.55; color: var(--secondary); text-wrap: pretty; }
+.attendance-receipt__privacy svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+
+/* Missing and error: a bordered block in the card style, centred. */
+.attendance-receipt__state { display: flex; flex-direction: column; align-items: center; padding: 32px 16px;
+  border: 1px solid var(--border); border-radius: var(--radius-tile); text-align: center; }
+
+/* Loading skeleton: same boxes as the identity header and the cards, so nothing jumps.
+   Bone height, width and radius are Tailwind utilities on each bone (this file loads after the
+   utilities, so it must not set those properties on the shared bone class). */
+.attendance-receipt__bone { display: block; max-width: 100%; background: var(--surface-hover); }
+.attendance-receipt__skeleton-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 13px;
+  padding: 17px 19px; border-radius: var(--radius-tile); background: var(--brand-tint); }
+.attendance-receipt__skeleton-head .attendance-receipt__bone { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.attendance-receipt__skeleton-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.attendance-receipt__skeleton-avatar { flex: none; width: 52px; height: 52px; border-radius: 50%; box-shadow: 0 0 0 3px var(--surface); }
+.attendance-receipt__skeleton-stamp { display: flex; flex-direction: column; align-items: flex-end; gap: 9px; }
+.attendance-receipt__skeleton-bottom { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 9px;
+  padding-top: 11px; border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent); }
+.attendance-receipt__skeleton-head .attendance-receipt__skeleton-pill { height: 29px; border-radius: var(--radius-pill); }
+
+@media (min-width: 640px) {
+  .attendance-receipt__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+  .attendance-receipt__card { padding: 15px; }
+}
+/* Mirrors the identity header's own breakpoint (attendance-identity.css). */
+@media (max-width: 719.98px) {
+  .attendance-receipt__skeleton-head { grid-template-columns: minmax(0, 1fr); gap: 11px; padding: 14px; }
+  .attendance-receipt__skeleton-avatar { width: 40px; height: 40px; }
+  /* Empty bones shrink (flex min-width resolves to 0) instead of widening the column. */
+  .attendance-receipt__skeleton-stamp { flex-direction: row; align-items: center; justify-content: space-between; }
+}

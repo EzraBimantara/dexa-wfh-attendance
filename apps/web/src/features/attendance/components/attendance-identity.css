@@ -1,0 +1,17 @@
+/* 04D .person-head, mapped to tokens: radius-tile 16, flat brand-tint, white avatar ring. */
+.attendance-identity { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 13px;
+  padding: 17px 19px; border-radius: var(--radius-tile); background: var(--brand-tint); font-variant-numeric: tabular-nums; }
+.attendance-identity__who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.attendance-identity__who > :first-child { width: 52px; height: 52px; box-shadow: 0 0 0 3px var(--surface); }
+.attendance-identity__name { font-size: var(--font-card); font-weight: 700; line-height: 1.32; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.attendance-identity__stamp { text-align: right; }
+.attendance-identity__time { font-size: var(--font-section); font-weight: 700; line-height: 1.3; letter-spacing: -.025em; white-space: nowrap; }
+.attendance-identity__bottom { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px;
+  padding-top: 11px; border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent); font-size: var(--font-small); color: var(--secondary); }
+@media (max-width: 719.98px) {
+  .attendance-identity { grid-template-columns: 1fr; gap: 11px; padding: 14px; }
+  .attendance-identity__who > :first-child { width: 40px; height: 40px; }
+  .attendance-identity__stamp { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+  .attendance-identity__time { font-size: var(--font-body); }
+  .attendance-identity__bottom { font-size: var(--font-caption); }
+}

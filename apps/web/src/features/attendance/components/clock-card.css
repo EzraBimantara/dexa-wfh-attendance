@@ -1,0 +1,178 @@
+/* ClockCard and RequirementTile · 04D #clockCard (.attendance) mapped to tokens.
+   The card is the size container: every inner size follows its content width (C) through the
+   same container steps as 04D (480 / 455 / 399 / 390 / 380 / 375 / 310 px). Type sizes
+   without a token use the nearest token (title 18, badge 14/12, segments 14/12, tile title 16,
+   tile detail 14/12, "WIB" 16/14); colours are token variables only. Motion is transform and
+   opacity only and stops under prefers-reduced-motion (global rule plus the guards below). */
+
+.clock-card {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* The pin and the "Sekarang" label slide on full-width tracks; clip what leaves the card. */
+  overflow: hidden;
+  overflow: clip;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Header ───────────────────────────────────────────────────────────────────────────── */
+.clock-card__top { position: relative; }
+.clock-card__title {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; min-height: 30px;
+  /* Deka owns the top-right 27% of the card. */
+  padding-right: 29%;
+}
+.clock-card__badge {
+  display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
+  padding: 6px 12px; border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 10%, transparent); color: var(--slate-300);
+  font-size: var(--font-small); font-weight: 600; line-height: 1.35;
+}
+.clock-card__badge > span:last-child { min-width: 0; text-wrap: balance; }
+.clock-card__badge[data-tone='late'] { background: color-mix(in srgb, var(--sienna) 16%, transparent); color: var(--sienna-tint); }
+.clock-card__badge[data-tone='done'] { background: color-mix(in srgb, var(--hadir-dot) 20%, transparent); color: var(--hadir-bg); }
+.clock-card__pulse { position: relative; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.clock-card__badge[data-tone='late'] .clock-card__pulse { color: var(--sienna); }
+.clock-card__badge[data-tone='done'] .clock-card__pulse { color: var(--hadir-dot); }
+/* 04D pulse halo: a 250 ms ease-out ring every 2 s; none under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .clock-card__pulse[data-live]::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0;
+    animation: clock-card-pulse 2s var(--ease-out) infinite;
+  }
+}
+@keyframes clock-card-pulse {
+  0% { opacity: .55; transform: scale(1); }
+  12.5%, 100% { opacity: 0; transform: scale(2.4); }
+}
+
+.clock-card__date { margin-top: 5px; max-width: 74%; }
+.clock-card__clock { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; margin-top: 9px; }
+.clock-card__time { white-space: nowrap; }
+/* "--.--.--" before the first sync: open tracking and the muted light tone, so it reads as empty. */
+.clock-card__time--empty { letter-spacing: .04em; color: var(--slate-300); }
+.clock-card__unit { font-size: var(--font-body); font-weight: 600; line-height: 1.5; color: var(--slate-300); }
+
+.clock-card__deka {
+  position: absolute; top: 0; right: 0; width: min(27cqw, 134px); height: auto; aspect-ratio: 1;
+  object-fit: contain; pointer-events: none; user-select: none;
+}
+/* The rest artwork carries more empty margin; 04D enlarges it so every pose reads the same size. */
+.clock-card__deka[data-pose='rest'] { transform: scale(1.11); }
+
+/* ── Rail (three equal pastel segments with 4 px gaps) ─────────────────────────────────── */
+.clock-card__timeline { position: relative; margin-top: auto; padding: 42px 2px 0; }
+.clock-card__schedule[data-hidden] { visibility: hidden; }
+.clock-card__rail {
+  position: relative; height: 7px; border-radius: var(--radius-pill);
+  background: linear-gradient(90deg,
+    var(--hadir-bg) 0 calc(33.333% - 2px), transparent calc(33.333% - 2px) calc(33.333% + 2px),
+    var(--sienna-tint) calc(33.333% + 2px) calc(66.666% - 2px), transparent calc(66.666% - 2px) calc(66.666% + 2px),
+    var(--disabled) calc(66.666% + 2px));
+}
+/* Full-width tracks moved with transform, so the marker can glide (200 ms) like 04D. */
+.clock-card__pin, .clock-card__now { position: absolute; left: 0; width: 100%; pointer-events: none;
+  transition: transform var(--duration-base) var(--ease-out); }
+.clock-card__pin { top: -9px; transform: translateX(calc(var(--fraction, 0) * 100%)); }
+.clock-card__pin::before {
+  content: ''; display: block; width: 0; height: 0; margin-left: -5px;
+  border: 5px solid transparent; border-top: 6px solid var(--surface); border-bottom: 0;
+}
+.clock-card__now { top: -32px; transform: translateX(clamp(3.875rem, calc(var(--fraction, 0) * 100%), calc(100% - 3.875rem))); }
+.clock-card__now > span {
+  position: absolute; left: 0; width: 7.75rem; transform: translateX(-50%);
+  font-size: var(--font-small); font-weight: 600; line-height: 1.35; text-align: center; white-space: nowrap;
+}
+.clock-card__segments {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 11px 0 0; padding: 0; list-style: none;
+  text-align: center; line-height: 1.35;
+}
+.clock-card__segments > li { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.clock-card__segments b { font-size: var(--font-small); font-weight: 600; }
+.clock-card__segments small { font-size: var(--font-caption); font-weight: 500; color: var(--slate-300); }
+.clock-card__segments > li:nth-child(1) { color: var(--hadir-bg); }
+.clock-card__segments > li:nth-child(2) { color: var(--sienna-tint); }
+.clock-card__segments > li:nth-child(3) { color: var(--disabled); }
+/* Loading and error: the schedule keeps its height (no jump) and the reason takes its place. */
+.clock-card__notice {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 2px; color: var(--slate-300); text-align: center;
+}
+.clock-card__notice svg { flex: none; }
+
+/* ── Requirement tiles ─────────────────────────────────────────────────────────────────── */
+.clock-card__tiles {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2.4cqw, 14px);
+  margin: 0; padding: 17px 0; list-style: none;
+}
+.requirement-tile {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end;
+  /* Near-square: capped at 11rem wide (≈ 04D max height 166 px) and centred in its third. */
+  width: 100%; max-width: 11rem; min-width: 0; justify-self: center;
+  min-height: clamp(120px, 29cqw, 166px); padding: clamp(11px, 2.9cqw, 18px);
+  border-radius: var(--radius-tile); background: var(--surface); color: var(--text);
+}
+/* The pattern SVGs carry no opacity of their own: .095 is applied once, here. */
+.requirement-tile__pattern {
+  position: absolute; inset: 0 0 auto; z-index: -1; width: 100%; max-width: none; height: 78%;
+  object-fit: cover; object-position: top; opacity: .095; pointer-events: none; user-select: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent 98%);
+  mask-image: linear-gradient(to bottom, #000 20%, transparent 98%);
+}
+.requirement-tile__icon { flex: none; width: clamp(22px, 5.3cqw, 27px); height: auto; aspect-ratio: 1; margin-bottom: auto; color: var(--secondary); }
+.requirement-tile__title { margin: 10px 0 3px; font-size: var(--font-body); font-weight: 700; line-height: 1.3; letter-spacing: -.018em; }
+.requirement-tile__detail { font-size: var(--font-small); font-weight: 500; line-height: 1.35; color: var(--secondary); overflow-wrap: anywhere; }
+.requirement-tile[data-state='ready'] .requirement-tile__detail,
+.requirement-tile[data-state='done'] .requirement-tile__detail { color: var(--hadir-fg); font-weight: 600; }
+.requirement-tile[data-state='error'] .requirement-tile__detail { color: var(--danger); font-weight: 600; }
+/* State marks next to the text: 04D CSS check for done, line icons for loading and error. */
+.requirement-tile[data-state='done']::after {
+  content: ''; position: absolute; top: 15px; right: 15px; width: 6px; height: 12px;
+  border: solid var(--hadir-fg); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.requirement-tile__mark { position: absolute; top: 12px; right: 12px; width: 18px; height: 18px; color: var(--secondary); }
+.requirement-tile[data-state='error'] .requirement-tile__mark { color: var(--danger); }
+
+/* ── Main action ───────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .clock-card__action > button { transition: transform var(--duration-fast) var(--ease-out); }
+  .clock-card__action > button:enabled:hover { transform: translateY(-1px); }
+  .clock-card__action > button:enabled:active { transform: scale(.985); }
+}
+
+/* ── Container steps (04D) ─────────────────────────────────────────────────────────────── */
+@container (max-width: 480px) {
+  .clock-card__badge { padding: 5px 10px; font-size: var(--font-caption); }
+}
+@container (max-width: 455px) {
+  .requirement-tile { padding: 12px 9px; }
+}
+@container (max-width: 399px) {
+  .clock-card__now > span { font-size: var(--font-caption); }
+}
+@container (max-width: 390px) {
+  .clock-card__tiles { gap: 7px; padding: 14px 0; }
+  .requirement-tile { align-items: center; justify-content: flex-start; min-height: 0; padding: 12px 6px 9px; text-align: center; }
+  .requirement-tile__icon { margin: 0; }
+  .requirement-tile__title { margin-top: 8px; }
+  .requirement-tile__detail { line-height: 1.3; }
+  .requirement-tile[data-state='done']::after { top: 10px; right: 9px; width: 5px; height: 9px; }
+  .requirement-tile__mark { top: 8px; right: 7px; width: 16px; height: 16px; }
+}
+@container (max-width: 380px) {
+  .clock-card__title { flex-direction: column; align-items: flex-start; }
+  .clock-card__badge { padding: 5px 8px; }
+}
+/* 04D's 335 px step never wins its cascade (measured: "WIB" 13 px, gap 6 px down to C≈248). */
+@container (max-width: 375px) {
+  .clock-card__clock { gap: 0 6px; }
+  .clock-card__unit { font-size: var(--font-small); }
+}
+@container (max-width: 310px) {
+  /* 04D keeps 13 px here; the 14 px token would wrap "Tepat waktu" in an 83 px third. */
+  .clock-card__segments b { font-size: var(--font-caption); }
+  .requirement-tile__icon { width: 21px; }
+  .requirement-tile__detail { font-size: var(--font-caption); }
+}

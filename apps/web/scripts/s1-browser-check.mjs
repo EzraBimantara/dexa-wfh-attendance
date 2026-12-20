@@ -191,8 +191,14 @@ const sidebar = label => `visibleByText('#app-sidebar button', ${json(label)})`
 const inDialog = (label, dialog = 'dialog[open]') => `visibleByText(${json(`${dialog} button`)}, ${json(label)})`
 const navLink = (label, root = '#app-sidebar') => `visibleByText(${json(`${root} nav a`)}, ${json(label)})`
 const LOGIN_READY = `location.pathname === '/login' && !!$('#login-heading') && !!$('#login-email') && !$('[data-user-name]')`
+// S2 replaced the employee dashboard placeholder: its h1 is now the 04D greeting, while the
+// route title (topbar, document.title, menu, "Kembali ke Dashboard") stays "Dashboard".
+const S2_GREETING = String.raw`/^(Selamat (pagi|siang|sore|malam)|Halo), Nadia!$/`
+const headingIs = title => title === 'Dashboard'
+  ? `${S2_GREETING}.test(txt($('#page-heading')))`
+  : `txt($('#page-heading')) === ${json(title)}`
 const landed = (account, path = account.home, title = account.homeTitle) =>
-  `location.pathname === ${json(path)} && user() === ${json(account.name)} && txt($('#page-heading')) === ${json(title)}`
+  `location.pathname === ${json(path)} && user() === ${json(account.name)} && ${headingIs(title)}`
 const settleFocus = () => attempt(until(`document.activeElement?.id === 'page-heading'`, { timeout: 1500 }))
 const widthInfo = () => ev(`({ scrollWidth: document.documentElement.scrollWidth, bodyWidth: document.body.scrollWidth, innerWidth })`)
 const noOverflow = info => info.scrollWidth <= info.innerWidth && info.bodyWidth <= info.innerWidth
@@ -683,7 +689,7 @@ async function devChecks() {
       visits.push(`${home.path}=${home.label}`)
       for (const [label, path, title] of [...account.menu.slice(1), account.menu[0]]) {
         await click(navLink(label), `menu ${label}`)
-        await until(`location.pathname === ${json(path)} && txt($('#page-heading')) === ${json(title)}`, { label: `menu ${label} -> ${path}` })
+        await until(`location.pathname === ${json(path)} && ${headingIs(title)}`, { label: `menu ${label} -> ${path}` })
         await until(`document.activeElement?.id === 'page-heading'`, { timeout: 3000, label: `focus #page-heading after ${label}` })
         const s = await state()
         ensure(s.count === 1 && s.href === path && s.title === `${title} · Dexa WFH`, `after ${label}: ${json(s)}`)
@@ -985,7 +991,10 @@ async function devChecks() {
     while (retries < 40) {
       retries++
       await click(`visibleByText('.login-card form [role="alert"] button', 'Coba lagi')`, 'Coba lagi')
-      await until(`$('.login-card form[aria-busy="true"]') || !txt($('.login-card form [role="alert"]')) || (${landed(E)})`, { timeout: 3000, label: 'retry started' })
+      // !! keeps the result serializable: a matched <form> cannot be returned by value (React's
+      // cyclic expando props), and until() would swallow that CDP error as "not yet". Without it
+      // a retry that hits the simulated failure again (20%) timed out here.
+      await until(`!!($('.login-card form[aria-busy="true"]') || !txt($('.login-card form [role="alert"]')) || (${landed(E)}))`, { timeout: 3000, label: 'retry started' })
       outcome = await until(OUTCOME, { timeout: 10000, label: `retry ${retries} outcome` })
       if (outcome === 'landed') break
       ensure(outcome === 'network', `unexpected retry outcome: ${outcome}`)

@@ -196,3 +196,53 @@ test('error classification separates guest, forbidden, unavailable and network',
   assert.equal(loginFailure(new TypeError('Failed to fetch')), 'network')
   assert.equal(loginFailure(new DOMException('x', 'AbortError')), null)
 })
+
+// ---- S2: a scenario switch or reset ends per-session UI resources (camera, previews, dialog) ----
+
+test('changeDemo runs every onSessionEnd cleanup once, before the action, and still clears domain data and revalidates', async () => {
+  const { controller, client, raw } = setup()
+  const nadia = (await controller.demoLogin('EMPLOYEE'))!
+  client.setQueryData(domainKey(mode, 'ON_TIME', nadia, 'attendance', 'state'), { state: 'TEPAT_WAKTU' })
+  assert.equal(client.getQueryState(key)?.isInvalidated, false)
+  const log: string[] = []
+  controller.onSessionEnd(() => { log.push('camera') })
+  controller.onSessionEnd(() => { log.push('failing'); throw new Error('cleanup failed') })
+  controller.onSessionEnd(() => { log.push('dialog') })
+  const unregister = controller.onSessionEnd(() => { log.push('unregistered') })
+  unregister()
+  assert.equal(await controller.changeDemo(async () => { log.push('action'); await raw.demo!.setScenario('LATE') }), true)
+  assert.deepEqual(log, ['camera', 'failing', 'dialog', 'action'], 'each cleanup once, a failing one does not block, all before the action')
+  assert.deepEqual(domainKeys(client), [])
+  assert.equal(client.getQueryState(key)?.isInvalidated, true, 'auth/me is revalidated after a scenario change')
+  assert.equal((await raw.demo!.state()).scenario, 'LATE')
+  assert.deepEqual(await raw.auth.me(), nadia, 'scenario switch keeps the session')
+  assert.equal(controller.busy, false)
+  // Registrations persist: the next change (a reset) runs each cleanup once more.
+  log.length = 0
+  assert.equal(await controller.changeDemo(async () => { log.push('reset'); await raw.demo!.reset() }), true)
+  assert.deepEqual(log, ['camera', 'failing', 'dialog', 'reset'])
+})
+
+test('a concurrent, refused or failing changeDemo never runs cleanups twice or out of order', async () => {
+  const { controller, raw } = setup()
+  await controller.demoLogin('EMPLOYEE')
+  const log: string[] = []
+  controller.onSessionEnd(() => { log.push('cleanup') })
+  const results = await Promise.all([
+    controller.changeDemo(async () => { log.push('first'); await raw.demo!.setScenario('CLOSED') }),
+    controller.changeDemo(() => { log.push('second') }),
+  ])
+  assert.deepEqual(results, [true, false])
+  assert.deepEqual(log, ['cleanup', 'first'], 'the ignored duplicate runs neither cleanups nor its action')
+  // A failing action still ended the local session first and leaves the controller usable.
+  log.length = 0
+  await assert.rejects(controller.changeDemo(() => { log.push('broken'); throw new Error('scenario failed') }), /scenario failed/)
+  assert.deepEqual(log, ['cleanup', 'broken'])
+  assert.equal(controller.busy, false)
+  // Without the DEV + mock demo capability nothing ends and nothing runs.
+  const refused = setup({ dev: true, demoAvailable: false })
+  let cleaned = 0
+  refused.controller.onSessionEnd(() => { cleaned++ })
+  await assert.rejects(refused.controller.changeDemo(() => { cleaned += 100 }), { status: 403 })
+  assert.equal(cleaned, 0)
+})

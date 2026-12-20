@@ -9,7 +9,7 @@ Panduan porting untuk AI coding di VS Code. Paket menggabungkan Pesan 1 dan Pesa
 3. Pilih akun **Karyawan**, coba absen, buka Riwayat dan Profil, lalu Keluar. Dalam tab yang sama masuk sebagai **Admin HRD** untuk memeriksa Monitoring dan Master Karyawan. Gunakan data contoh. Muat ulang hanya jika ingin memulai ulang demo.
 4. Untuk mulai porting, baca [AGENTS.md](AGENTS.md) lalu [rencana slice](docs/frontend/slices.md). Folder apps/web sudah berisi kontrak dan aset. Pertahankan file ini saat membuat scaffold Vite.
 
-**Status** — Slice 0 menyediakan scaffold React, primitives custom, aturan dan metrik absensi, serta fondasi mock. Slice 1 menambahkan login, session, guard per role, AppShell Karyawan/HRD, logout dan Mode demo (DEV + mock); halaman pemeriksaan S0 pindah ke `/__dev/foundation`. Lima halaman privat masih placeholder; dashboard dan fitur S2–S4 belum diimplementasikan. HTML 04D tetap menjadi referensi terpisah.
+**Status** — Slice 0 menyediakan scaffold React, primitives custom, aturan dan metrik absensi, serta fondasi mock. Slice 1 menambahkan login, session, guard per role, AppShell Karyawan/HRD, logout dan Mode demo (DEV + mock); halaman pemeriksaan S0 pindah ke `/__dev/foundation`. Slice 2 menambahkan dashboard karyawan (ClockCard, kalender, ringkasan bulanan, jam masuk tujuh hari kerja) serta alur absensi dengan lokasi, kamera atau unggah foto, success dan bukti metadata; lab komponen DEV ada di `/__dev/s2-lab`. Riwayat, Profil, Monitoring dan Master masih placeholder (S3–S4). HTML 04D tetap menjadi referensi terpisah.
 
 ## Menjalankan React (Windows CMD)
 
@@ -57,6 +57,10 @@ Lihat [laporan verifikasi S0](docs/frontend/s0-verification.md) untuk hasil aktu
 ## Pemeriksaan S1
 
 Dengan dev server aktif, jalankan `node scripts\s1-browser-check.mjs` (29 skenario login, guard, logout, drawer dan Mode demo). Untuk preview tambahkan URL dan `--production` atau `--http`. Kredensial sintetis khusus mock, perintah build HTTP dan hasil aktual ada di [laporan verifikasi S1](docs/frontend/s1-verification.md).
+
+## Pemeriksaan S2
+
+Dengan dev server aktif, jalankan `node scripts\s2-browser-check.mjs` (36 skenario dashboard, dialog, kamera/lokasi, kalender, privasi dan gangguan). Untuk preview tambahkan URL dan `--production` atau `--http`. Screenshot dan ZIP tersimpan di `.browser-artifacts` (diabaikan Git). Hasil aktual, keputusan draft dan hal tertunda ada di [laporan verifikasi S2](docs/frontend/s2-verification.md).
 
 ## Peta berkas
 

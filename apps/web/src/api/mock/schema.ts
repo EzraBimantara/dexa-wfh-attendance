@@ -16,8 +16,13 @@ const employee = z.object({
   divisionId: id, division, active: z.boolean(), avatarUrl: z.null(), city: text.nullable(),
   eligibleFrom: date, createdAt: instant, updatedAt: instant, deletedAt: instant.nullable(),
 })
+// locationLabel is a coarse, human label only (e.g. "Surabaya (simulasi)"); raw
+// coordinates stay in the in-memory evidence store and never reach this schema.
 const recordBase = z.object({
-  id, employeeId: id, date, checkedInAt: instant, locationLabel: z.null(),
+  id, employeeId: id, date, checkedInAt: instant,
+  // Rejects anything that looks like a coordinate (digits with 3+ decimals) so a precise fix can
+  // never be persisted through the label.
+  locationLabel: z.string().min(1).max(80).refine(value => !/\d[.,]\d{3,}/.test(value), 'Label lokasi tidak boleh memuat koordinat.').nullable(),
 })
 const record = z.discriminatedUnion('status', [
   recordBase.extend({ status: z.literal('HADIR'), lateMinutes: z.literal(0) }),

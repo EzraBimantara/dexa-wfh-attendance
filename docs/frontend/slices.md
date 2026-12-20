@@ -19,10 +19,12 @@ Bukti implementasi, keputusan draft dan batas verifikasi: [s1-verification.md](s
 
 ## S2 — Dashboard dan submit karyawan · 3 jam
 Deliverable: ClockCard, kalender, ArrivalChart, ringkasan, form lokasi dan foto, success dan receipt.
-- [ ] Coba enam preset. Countdown di badge. Hari libur, sebelum buka dan setelah tutup menonaktifkan submit.
-- [ ] Tolak izin kamera lalu upload JPEG valid. File terlalu besar ditolak. Lokasi atau foto kosong menonaktifkan konfirmasi.
-- [ ] Simulasikan 07:30 dan 08:12. Status sesuai. Klik ganda tidak menggandakan record.
-- [ ] Kalender filter dan tooltip bekerja. Setelah sukses, foto hilang dari UI karyawan. Akses photo sebagai karyawan ditolak 403.
+- [x] Coba enam preset. Countdown di badge. Hari libur, sebelum buka dan setelah tutup menonaktifkan submit.
+- [x] Tolak izin kamera lalu upload JPEG valid. File terlalu besar ditolak. Lokasi atau foto kosong menonaktifkan konfirmasi.
+- [x] Simulasikan 07:30 dan 08:12. Status sesuai. Klik ganda tidak menggandakan record.
+- [x] Kalender filter dan tooltip bekerja. Setelah sukses, foto hilang dari UI karyawan. Akses photo sebagai karyawan ditolak 403.
+
+Bukti implementasi, keputusan draft dan batas verifikasi: [s2-verification.md](s2-verification.md).
 
 ## S3 — Riwayat, profil dan monitoring · 2,5 jam
 Deliverable: shared DataTable, pagination, Riwayat, Profil, statistik HRD, trend dan detail read-only.

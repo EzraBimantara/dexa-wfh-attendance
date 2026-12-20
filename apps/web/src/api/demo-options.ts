@@ -10,6 +10,12 @@ export const demoOptions: readonly { value: DemoScenario; label: string; hint: s
   { value: 'REAL', label: 'Waktu aktual', hint: 'Mengikuti jam server' },
 ]
 
+// Simulated location for DEV + mock only. The UI offers it solely as an explicit choice and
+// labels it; HTTP never fabricates coordinates. The adapter stores only the coarse label.
+export const DEMO_LOCATION = {
+  latitude: -7.2575, longitude: 112.7521, accuracyMeters: 18, label: 'Lokasi simulasi (Surabaya)',
+} as const
+
 export function demoLabel(value: DemoScenario): string {
   return demoOptions.find(option => option.value === value)?.label ?? value
 }

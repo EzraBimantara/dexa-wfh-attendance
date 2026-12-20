@@ -14,6 +14,8 @@ export class MockStore {
   session: User | null = null
   readonly photos = new Map<DemoScenario, Map<string, Blob>>()
   readonly locations = new Map<DemoScenario, Map<string, AttendanceLocation>>()
+  // Idempotency keys per scenario: "<employeeId>:<key>" -> payload fingerprint + record id.
+  readonly idempotency = new Map<DemoScenario, Map<string, { fingerprint: string; recordId: string }>>()
 
   constructor(storage?: StoragePort, private readonly notice: (value: StorageNotice) => void = () => {}) {
     this.storage = storage
@@ -54,6 +56,7 @@ export class MockStore {
     this.clearSession()
     this.photos.delete(scenario)
     this.locations.delete(scenario)
+    this.idempotency.delete(scenario)
     this.save(dataset)
     return this.envelope.scenarios[scenario]!
   }

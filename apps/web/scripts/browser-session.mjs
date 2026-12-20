@@ -9,10 +9,13 @@ const endpointBusy = async port => {
   try { return (await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(1000) })).ok } catch { return false }
 }
 
-export async function browserSession(name = 's1') {
+// options.port lets parallel sessions use distinct debugging ports (default 9331, as in S1);
+// options.args adds Edge flags, e.g. --use-fake-device-for-media-stream for camera checks.
+export async function browserSession(name = 's1', options = {}) {
   const output = resolve('.browser-artifacts', name)
   mkdirSync(output, { recursive: true })
-  const port = 9331
+  const port = options.port ?? 9331
+  const extraArgs = options.args ?? []
   // Never attach to a browser this process did not start: wait until the port is free.
   for (let attempt = 0; await endpointBusy(port); attempt++) {
     if (attempt >= 60) throw new Error(`Port ${port} masih dipakai browser lain; sesi tidak dimulai.`)
@@ -25,7 +28,7 @@ export async function browserSession(name = 's1') {
   const profile = `${output}/profile-${Date.now()}`
   const browser = spawn(process.env.EDGE_PATH ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
     ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--remote-debugging-port=${port}`,
-      `--user-data-dir=${profile}`, 'about:blank'], { windowsHide: true, stdio: 'ignore' })
+      `--user-data-dir=${profile}`, ...extraArgs, 'about:blank'], { windowsHide: true, stdio: 'ignore' })
   const exited = new Promise(resolve => browser.once('exit', resolve))
   let socket
   try {

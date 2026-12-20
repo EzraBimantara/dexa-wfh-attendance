@@ -1,0 +1,11 @@
+/* Employee dashboard frame (04D #home): greeting, two balanced columns that stack when the
+   content is narrower than two 370 px cards plus the gap, and the "Ringkasan bulanan" block.
+   A container query on the page (not the viewport) accounts for the expanded/collapsed sidebar. */
+.employee-dashboard { container-type: inline-size; container-name: dashboard; font-variant-numeric: tabular-nums; }
+.dashboard-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-cards); align-items: stretch; }
+.dashboard-row > * { min-width: 0; }
+@container dashboard (min-width: 764px) {
+  .dashboard-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.dashboard-summary__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px;
+  margin: var(--space-section) 0 var(--space-heading); }
