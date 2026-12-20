@@ -9,9 +9,6 @@ import { instantMs, wibParts } from '../../lib/date-time/wib'
 import { lateLabel } from './labels'
 
 export type DekaPose = 'wave' | 'working' | 'rest' | 'success'
-export type RequirementKind = 'location' | 'photo' | 'send'
-export type RequirementState = 'waiting' | 'loading' | 'ready' | 'error' | 'done'
-export interface RequirementTileProps { kind: RequirementKind; state: RequirementState; detail: string }
 
 // loading: no state yet. error: the state is unavailable (it wins over a stale state).
 export interface ClockStatus { loading?: boolean; error?: boolean }
@@ -27,36 +24,6 @@ const poses: Record<StateName, DekaPose> = {
 export function poseFor(state: AttendanceState | undefined, status?: { loading?: boolean; error?: boolean }): DekaPose {
   if (status?.error || !state) return 'working'
   return poses[state.state]
-}
-
-export const requirementKinds: readonly RequirementKind[] = ['location', 'photo', 'send']
-export const requirementTitles: Readonly<Record<RequirementKind, string>> = { location: 'Lokasi', photo: 'Foto', send: 'Kirim' }
-
-// DECISIONS 9: the dashboard tiles follow the attendance state only, never local evidence.
-// Before a record they wait; with today's record all three are done. `status.loading` without
-// a state marks them as loading; without it an unknown state shows the neutral waiting texts.
-export function requirementsFor(state: AttendanceState | undefined, status?: ClockStatus): RequirementTileProps[] {
-  if (state?.state === 'SUDAH_ABSEN') {
-    const recorded = formatWibTime(state.record.checkedInAt, { seconds: false })
-    return [
-      { kind: 'location', state: 'done', detail: 'Terkirim' },
-      { kind: 'photo', state: 'done', detail: 'Terkirim' },
-      { kind: 'send', state: 'done', detail: `Tercatat ${recorded}` },
-    ]
-  }
-  if (!state && status?.loading && !status.error) {
-    return requirementKinds.map(kind => ({ kind, state: 'loading', detail: 'Memuat…' }))
-  }
-  return [
-    { kind: 'location', state: 'waiting', detail: 'Belum diperbarui' },
-    { kind: 'photo', state: 'waiting', detail: 'Belum ada' },
-    { kind: 'send', state: 'waiting', detail: 'Menunggu' },
-  ]
-}
-
-// Visually hidden words so a tile state never depends on the check mark or colour alone.
-export const requirementStateText: Readonly<Record<RequirementState, string | null>> = {
-  waiting: null, loading: null, ready: 'siap', error: 'gagal', done: 'selesai',
 }
 
 // ── Schedule texts, taken from attendanceRules (never literals) ────────────────────────────

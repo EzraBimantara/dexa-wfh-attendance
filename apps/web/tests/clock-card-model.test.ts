@@ -5,7 +5,7 @@ import { atWib, instantMs } from '../src/lib/date-time/wib'
 import type { AttendanceRecord, AttendanceState } from '../src/types'
 import {
   actionFor, badgeFor, clockHeading, clockTime, dateLine, poseFor, railDescription, railFraction, railNowLabel,
-  railSegments, requirementsFor, scheduleTexts, scheduleTime,
+  railSegments, scheduleTexts, scheduleTime,
 } from '../src/features/attendance/clock-card-model'
 
 const FRIDAY = '2026-12-18'
@@ -53,32 +53,6 @@ test('poseFor uses working while loading or on error, error winning over a stale
   assert.equal(poseFor(states.onTime, { error: true }), 'working')
   // A refetch with data keeps the state's pose.
   assert.equal(poseFor(states.onTime, { loading: true }), 'wave')
-})
-
-test('requirementsFor waits before a record, in the order Lokasi, Foto, Kirim', () => {
-  for (const state of [states.beforeOpen, states.onTime, states.late, states.closed, states.weekend, undefined]) {
-    assert.deepEqual(requirementsFor(state), [
-      { kind: 'location', state: 'waiting', detail: 'Belum diperbarui' },
-      { kind: 'photo', state: 'waiting', detail: 'Belum ada' },
-      { kind: 'send', state: 'waiting', detail: 'Menunggu' },
-    ])
-  }
-})
-
-test('requirementsFor marks all tiles done with the record time and no evidence', () => {
-  assert.deepEqual(requirementsFor(states.submittedOnTime), [
-    { kind: 'location', state: 'done', detail: 'Terkirim' },
-    { kind: 'photo', state: 'done', detail: 'Terkirim' },
-    { kind: 'send', state: 'done', detail: 'Tercatat 07.30' },
-  ])
-  assert.equal(requirementsFor(states.submittedLate)[2]?.detail, 'Tercatat 08.12')
-})
-
-test('requirementsFor shows loading tiles only while the first state loads', () => {
-  assert.deepEqual(requirementsFor(undefined, { loading: true }).map(tile => [tile.kind, tile.state, tile.detail]),
-    [['location', 'loading', 'Memuat…'], ['photo', 'loading', 'Memuat…'], ['send', 'loading', 'Memuat…']])
-  assert.equal(requirementsFor(undefined, { loading: true, error: true })[0]?.state, 'waiting')
-  assert.equal(requirementsFor(states.onTime, { loading: true })[0]?.state, 'waiting')
 })
 
 test('schedule texts come from attendanceRules in id-ID format', () => {

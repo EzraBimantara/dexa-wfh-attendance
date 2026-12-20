@@ -140,27 +140,23 @@ Toast muncul atau dismissed, role status untuk info, alert untuk error, close da
 ### 10.1 ClockCard
 
 ~~~ts
-type ClockCardProps = Loadable & { value?: AttendanceState; rules: AttendanceRules; pose: DekaPose; requirements: readonly RequirementTileProps[]; onStart: Action; onReceipt: (id: string) => void }
+type ClockCardProps = Loadable & { value?: AttendanceState; nowMs: number | null; pose: DekaPose; onStart: Action; onReceipt: (id: string) => void }
 ~~~
 
-| State | Badge dan keterangan | Tombol | Pose |
-|---|---|---|---|
-| BELUM_DIBUKA | Belum dibuka, tampilkan opensAt | Disabled | rest |
-| TEPAT_WAKTU | Tepat waktu dan countdown dalam badge | Absen sekarang | wave |
-| TERLAMBAT | Terlambat N menit, sienna | Absen sekarang | working |
-| DITUTUP | Ditutup, batas waktu terlewati | Disabled | rest |
-| LIBUR | Libur, jadwal hari kerja | Disabled | rest |
-| SUDAH_ABSEN | Sudah absen dan waktu aktual | Lihat bukti | success |
+| State | Badge | Angka utama | Tombol | Pose |
+|---|---|---|---|---|
+| BELUM_DIBUKA | Belum dibuka | Dibuka 06.00, countdown ke opensAt | Disabled | rest |
+| TEPAT_WAKTU | Belum absen | Countdown ke batas 08.00 | Absen sekarang | wave |
+| TERLAMBAT | Belum absen · Terlambat | N menit lewat dari batas | Absen sekarang | working |
+| DITUTUP | Ditutup | Ditutup, jam tutup | Disabled | rest |
+| LIBUR | Hari libur | Hari libur | Disabled | rest |
+| SUDAH_ABSEN | Sudah absen · status | Waktu absen aktual | Lihat bukti | success |
 
-Loading dan error memblokir submit sampai state terkonfirmasi. Rail bersegmen hijau pastel, sienna pastel dan abu, penanda Sekarang dengan label. Hindari rail penuh saat tutup. Gunakan label waktu tekstual. Jangan masukkan bar simulasi ke card.
+Mockup 06: kartu putih, badge outline hanya berisi status dan countdown menjadi angka utama. Loading dan error memblokir submit sampai state terkonfirmasi. Rail proporsional dari jam buka ke tutup dengan titik Buka, Batas dan Tutup dari rules, penanda sekarang berlabel selama absensi buka. Rail tidak pernah penuh setelah tutup. Gunakan label waktu tekstual. Jangan masukkan bar simulasi ke card.
 
-### 10.2 RequirementTile
+### 10.2 RequirementTile (dihapus di S4.1)
 
-~~~ts
-type RequirementTileProps = { kind: 'location'|'photo'|'send'; state: 'waiting'|'loading'|'ready'|'error'|'done'; detail: string }
-~~~
-
-Tile putih mendekati persegi dengan ikon garis, latar tipis dan teks. Read-only, urut Lokasi, Foto, Kirim. Jangan bergantung pada ikon centang saja.
+Mockup 06 memindahkan pemeriksaan lokasi, foto dan kirim ke AttendanceDialog: LocationCard, CameraCapture, progres syarat dan alasan tombol Konfirmasi nonaktif. Dashboard tidak lagi menampilkan tile syarat.
 
 ### 10.3 AttendanceCalendar
 
@@ -258,7 +254,7 @@ EmployeeForm create/edit menjaga nilai ketika gagal. Validasi NIK/email unik, di
 |---|---|
 | Login | LoginForm, Button, Input, Toast, DemoControls khusus dev/mock |
 | Semua route privat | AppShell, Topbar, Sidebar, PageHeader, Drawer, LogoutDialog, Toast |
-| Dashboard Karyawan | ClockCard, RequirementTile, AttendanceCalendar, MonthlySummary, StatCard, ArrivalChart, RecentAttendance, DemoControls |
+| Dashboard Karyawan | ClockCard, kartu Tepat waktu dan Total terlambat, ArrivalChart, AttendanceCalendar, Riwayat absensi terbaru, DemoControls |
 | Alur absensi | AttendanceDialog, CameraCapture, LocationCard, AttendanceSuccess, AttendanceReceipt |
 | Riwayat | HistoryFilters, HistoryTable, Pagination, AttendanceReceipt |
 | Profil | ProfileBanner, ProfilePhotoDialog, EmployeeInformation, WorkSchedule, RecentAttendance |

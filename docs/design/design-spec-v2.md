@@ -66,7 +66,7 @@ Gunakan class literal lengkap pada mapping untuk pemindaian Tailwind. colors.can
 ## 4. Layar
 
 - Login satu card putih terpusat, maks 440 px di canvas polos tanpa split panel. Mobile margin 16 px. Deka 120 px mengintip 56 px di kanan atas, 88 px di mobile. Sisakan ruang logo. Botanical statis di tepi, 1.25 px ink opacity 0.07, mask radial dan dua sudut di mobile.
-- Dashboard memakai satu ClockCard ink radius 24, tanpa border. Tiga requirement tile mendekati persegi. Rail tiga segmen pastel menandai waktu sekarang tanpa memenuhi rail setelah tutup. Countdown ada di badge. Mode demo di popover sidebar atau bottom sheet mobile khusus dev/mock.
+- Dashboard memakai ClockCard putih sesuai mockup 06: Deka kecil, tanggal, badge outline berisi status, angka utama kontekstual dan CTA. Countdown menjadi angka utama, bukan isi badge. Rail proporsional dari buka ke tutup dengan penanda sekarang selama absensi buka dan tidak pernah penuh setelah tutup. Pemeriksaan lokasi, foto dan kirim ada di modal absensi. Mode demo di popover sidebar atau bottom sheet mobile khusus dev/mock.
 - Kalender bersih, status dot 6 px, hari ini lingkaran ink dan teks putih. Hari libur muted. Tooltip, filter legend dengan count dan perpindahan bulan 200 ms. Riwayat memakai hasil klasifikasi yang sama.
 - Jam masuk tujuh hari memiliki garis 08.00, ujung atas membulat dan pill gelap untuk tooltip. Bar biasa #CBD5E1, terlambat sienna, hari ini dengan record diarsir crimson. Jangan buat bar untuk hari kosong. Ketepatan Waktu satu-satunya kartu solid crimson.
 - Semua modal berbody putih dengan teks utama dan sekunder. Area gelap hanya viewport kamera. Header absensi memakai identitas, waktu, prediksi dan dua syarat. Setelah submit, foto hanya untuk HRD.

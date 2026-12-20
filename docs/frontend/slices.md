@@ -19,7 +19,7 @@ Bukti implementasi, keputusan draft dan batas verifikasi: [s1-verification.md](s
 
 ## S2 — Dashboard dan submit karyawan · 3 jam
 Deliverable: ClockCard, kalender, ArrivalChart, ringkasan, form lokasi dan foto, success dan receipt.
-- [x] Coba enam preset. Countdown di badge. Hari libur, sebelum buka dan setelah tutup menonaktifkan submit.
+- [x] Coba enam preset. Countdown di badge (S4.1: dipindah ke angka utama ClockCard sesuai mockup 06). Hari libur, sebelum buka dan setelah tutup menonaktifkan submit.
 - [x] Tolak izin kamera lalu upload JPEG valid. File terlalu besar ditolak. Lokasi atau foto kosong menonaktifkan konfirmasi.
 - [x] Simulasikan 07:30 dan 08:12. Status sesuai. Klik ganda tidak menggandakan record.
 - [x] Kalender filter dan tooltip bekerja. Setelah sukses, foto hilang dari UI karyawan. Akses photo sebagai karyawan ditolak 403.

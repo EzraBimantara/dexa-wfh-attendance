@@ -6,7 +6,7 @@ import { Button } from '../../../components/ui/Button'
 import { formatWibTime } from '../../../lib/date-time/format'
 import { instantMs } from '../../../lib/date-time/wib'
 import { actionFor, dateLine, figureFor, pillFor, railLabel, railPoints, railProgress } from '../clock-card-model'
-import type { DekaPose, RequirementTileProps } from '../clock-card-model'
+import type { DekaPose } from '../clock-card-model'
 import dekaRest from '../../../assets/mascot/deka-rest.webp'
 import dekaSuccess from '../../../assets/mascot/deka-success.webp'
 import dekaWave from '../../../assets/mascot/deka-wave.webp'
@@ -20,8 +20,6 @@ export interface ClockCardProps {
   error?: { message: string }  // state unavailable: submit blocked, retry offered (wins over a stale value)
   onRetry?: () => void
   pose: DekaPose
-  // 06 moves the location/photo/send checks into the attendance modal; kept for API compatibility.
-  requirements?: readonly RequirementTileProps[]
   onStart: () => void          // only TEPAT_WAKTU / TERLAMBAT
   onReceipt: (id: string) => void // only SUDAH_ABSEN
 }

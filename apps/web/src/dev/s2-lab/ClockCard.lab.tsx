@@ -3,8 +3,7 @@ import type { AttendanceRecord, AttendanceState } from '../../types'
 import { attendanceRules } from '../../lib/attendance/rules'
 import { atWib } from '../../lib/date-time/wib'
 import { ClockCard } from '../../features/attendance/components/ClockCard'
-import { poseFor, requirementsFor } from '../../features/attendance/clock-card-model'
-import type { RequirementTileProps } from '../../features/attendance/clock-card-model'
+import { poseFor } from '../../features/attendance/clock-card-model'
 import { states, TODAY, todayLate } from './fixtures'
 
 // DEV-only lab: every ClockCard state with synthetic fixtures, at the dashboard column width
@@ -18,7 +17,6 @@ type Case = {
   nowMs: number | null
   loading?: boolean
   error?: { message: string }
-  requirements?: readonly RequirementTileProps[]
   live?: { from: string; record: AttendanceRecord | null }
 }
 
@@ -37,22 +35,6 @@ const cases: Record<string, Case> = {
   error: { title: 'Error (state unavailable)', nowMs: null, error: ERROR },
   errorRetrying: { title: 'Error, retry in flight', nowMs: null, error: ERROR, loading: true },
   refetch: { title: 'Refetch with data (aria-busy)', value: states.onTime, nowMs: at(states.onTime), loading: true },
-  tiles: {
-    title: 'Every tile state (loading, ready, error / done, waiting)', value: states.onTime, nowMs: at(states.onTime),
-    requirements: [
-      { kind: 'location', state: 'loading', detail: 'Mencari…' },
-      { kind: 'photo', state: 'ready', detail: 'Siap' },
-      { kind: 'send', state: 'error', detail: 'Gagal terkirim' },
-    ],
-  },
-  tilesDone: {
-    title: 'Mixed tiles (done, waiting, ready)', value: states.onTime, nowMs: at(states.onTime),
-    requirements: [
-      { kind: 'location', state: 'done', detail: 'Terkirim' },
-      { kind: 'photo', state: 'waiting', detail: 'Belum ada' },
-      { kind: 'send', state: 'ready', detail: 'Siap kirim' },
-    ],
-  },
   liveCutoff: { title: 'Live from 07.59.55 (switches to TERLAMBAT at 08.00.01)', nowMs: null, live: { from: atWib(TODAY, '07:59:55'), record: null } },
   liveClose: { title: 'Live from 16.59.55 (switches to DITUTUP at 17.00.00)', nowMs: null, live: { from: atWib(TODAY, '16:59:55'), record: null } },
   liveSubmitted: { title: 'Live SUDAH_ABSEN late from 16.59.55 (rail stays live)', nowMs: null, live: { from: atWib(TODAY, '16:59:55'), record: todayLate } },
@@ -81,7 +63,6 @@ function LabCard({ item, width }: { item: Case; width: number }) {
     <ClockCard value={value} nowMs={nowMs} loading={item.loading} error={item.error}
       onRetry={() => setLog('onRetry()')}
       pose={poseFor(value, { loading: item.loading, error: !!item.error })}
-      requirements={item.requirements ?? requirementsFor(value, { loading: item.loading })}
       onStart={() => setLog('onStart()')} onReceipt={id => setLog(`onReceipt(${id})`)} />
     <p className="text-caption text-secondary" data-lab-log>{log || `${width} px`}</p>
   </div>
