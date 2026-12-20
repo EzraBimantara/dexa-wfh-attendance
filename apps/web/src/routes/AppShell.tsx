@@ -27,10 +27,23 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const route = matchPrivateRoute(location.pathname)
   const title = route && user && route.role !== user.role ? 'Akses ditolak' : titleFor(location.pathname)
   useEffect(() => { document.title = `${title} · Dexa WFH` }, [title])
-  // After every client-side navigation, move focus to the new page heading.
+  // After every client-side navigation, move focus to the new page heading. A lazily loaded
+  // page renders its heading a moment later, so wait for it (bounded) instead of giving up.
   useEffect(() => {
-    const frame = requestAnimationFrame(() => document.getElementById('page-heading')?.focus())
-    return () => cancelAnimationFrame(frame)
+    let observer: MutationObserver | null = null
+    let timer = 0
+    const focusHeading = () => {
+      const heading = document.getElementById('page-heading')
+      heading?.focus()
+      return !!heading
+    }
+    const frame = requestAnimationFrame(() => {
+      if (focusHeading()) return
+      observer = new MutationObserver(() => { if (focusHeading()) observer?.disconnect() })
+      observer.observe(document.getElementById('main') ?? document.body, { childList: true, subtree: true })
+      timer = window.setTimeout(() => observer?.disconnect(), 3000)
+    })
+    return () => { cancelAnimationFrame(frame); observer?.disconnect(); window.clearTimeout(timer) }
   }, [location.pathname])
   if (!user) return null
   const close = () => setOverlay(null)

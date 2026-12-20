@@ -14,9 +14,12 @@ const anchors: Record<Exclude<DemoScenario, 'REAL'>, Instant> = {
 
 export function createClock(scenario: DemoScenario, sources: ClockSources = {
   wallNow: Date.now, monotonicNow: () => performance.now(),
-}): ServerClock {
+}, notBefore?: Instant): ServerClock {
   // Only the adapter samples the system clock. UI consumes serverNow.
-  const epoch = scenario === 'REAL' ? sources.wallNow() : instantMs(anchors[scenario])
+  const anchor = scenario === 'REAL' ? sources.wallNow() : instantMs(anchors[scenario])
+  // A preset never restarts before a check-in already stored in its dataset (after a reload
+  // or when switching back), so state, calendar and submit agree. Fresh seeds keep the anchor.
+  const epoch = scenario === 'REAL' || !notBefore ? anchor : Math.max(anchor, instantMs(notBefore))
   const start = sources.monotonicNow()
   return { now: () => new Date(epoch + Math.max(0, sources.monotonicNow() - start)).toISOString() }
 }

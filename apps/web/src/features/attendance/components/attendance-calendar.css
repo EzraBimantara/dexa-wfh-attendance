@@ -1,0 +1,182 @@
+/* AttendanceCalendar · 04D .month card ("Kalender kehadiran"). Colours, type sizes, radii,
+   shadows and durations come from tokens.css. 04D geometry that has no token is kept in the
+   local custom properties below (listed in the S2 report). The card is a size container so
+   the layout follows its own width (two dashboard columns or a stacked card), as in 04D;
+   container queries restyle its children (.att-cal > *), never the container itself. */
+.att-cal {
+  --cal-day: clamp(34px, 9cqw, 48px);   /* day circle (04D clamp(34px, 9cqw, 48px)) */
+  --cal-row: 47px;                      /* minimum week row (04D minmax(47px, 1fr)) */
+  --cal-row-gap: 4px;                   /* 04D row-gap */
+  --cal-grid-mt: 21px;                  /* heading row → weekday header (04D .calendar margin) */
+  --cal-grid-mb: 17px;                  /* last week → legend divider */
+  --cal-legend-pt: 10px;                /* divider → legend chips */
+  --cal-dim: .22;                       /* days outside the active filter (04D .subdued) */
+  --cal-disabled: .48;                  /* month button at the data boundary (04D :disabled) */
+  --cal-panel-w: min(285px, 100cqw);    /* day details width (04D .day-pop) */
+  --cal-panel-gap: 7px;                 /* day → details (04D) */
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Heading row: title (+ coverage note) left, month switcher right. */
+.att-cal__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.att-cal__title { min-width: 0; }
+.att-cal__note { margin-top: 2px; }
+.att-cal__period { display: flex; align-items: center; gap: 6px; font-size: var(--font-body); line-height: 1.5; font-weight: 650; }
+/* A fixed label width keeps both buttons in place while the month name changes length. */
+.att-cal__month { min-width: 8.25em; text-align: center; white-space: nowrap; }
+/* 44 px target around the 04D 34 px round button; negative margins keep the 04D geometry. */
+.att-cal__nav { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -5px; color: var(--secondary); }
+.att-cal__nav::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--page); }
+.att-cal__nav svg { position: relative; }
+.att-cal__nav:not(:disabled):hover::before { background: var(--surface-hover); }
+.att-cal__nav:not(:disabled):hover { color: var(--text); }
+.att-cal__nav:focus-visible { outline: none; }
+.att-cal__nav:focus-visible::before { outline: var(--ring-width) solid var(--focus); outline-offset: var(--ring-offset); }
+.att-cal__nav:disabled { cursor: default; }
+.att-cal__nav:disabled::before, .att-cal__nav:disabled svg { opacity: var(--cal-disabled); }
+
+/* Grid: weekday header, then week rows that share the card's remaining height. */
+.att-cal__area { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; margin: var(--cal-grid-mt) 0 var(--cal-grid-mb); }
+.att-cal__grid { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--cal-row-gap); min-width: 0; }
+.att-cal__week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; justify-items: center; }
+.att-cal__week--head { height: 24px; }
+.att-cal__body { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--cal-row-gap); }
+.att-cal__body > .att-cal__week { flex: 1 0 var(--cal-row); }
+.att-cal__body.is-entering { animation: att-cal-month-in var(--duration-base) var(--ease-out); }
+@keyframes att-cal-month-in { from { opacity: 0; transform: translateX(var(--cal-shift, 0px)); } }
+.att-cal__weekday { font-size: var(--font-body); line-height: 1.5; font-weight: 600; color: var(--secondary); }
+.att-cal__weekday.is-weekend { font-weight: 450; color: var(--muted); }
+/* A cell fills its column so the details can be placed from the column index (--col). */
+.att-cal__cell { position: relative; display: grid; place-items: center; place-self: stretch; min-width: 0; }
+
+/* Day: a 44 px target (where the cell allows) around the 34–48 px circle. */
+.att-cal__day { position: relative; display: grid; place-items: center; width: min(100%, max(44px, var(--cal-day))); height: max(44px, var(--cal-day)); }
+.att-cal__day:focus-visible { outline: none; }
+.att-cal__circle { position: relative; display: grid; place-items: center; width: var(--cal-day); height: var(--cal-day);
+  border-radius: 50%; padding-bottom: 6px; font-size: var(--font-card); line-height: 1.15; font-weight: 600;
+  transition: transform var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out); }
+.att-cal__circle.is-today { font-weight: 700; }
+.att-cal__circle.is-today:not(.has-dot) { padding-bottom: 0; }
+.att-cal__circle.is-muted { font-weight: 450; }
+/* 6 px status dot near the bottom of the circle; on today's ink circle it stays inside it. */
+.att-cal__dot { position: absolute; left: calc(50% - 3px); bottom: 10%; width: 6px; height: 6px; border-radius: 50%; }
+.att-cal__day:focus-visible .att-cal__circle { outline: var(--ring-width) solid var(--focus); outline-offset: var(--ring-offset); }
+.att-cal__day:focus-visible .att-cal__circle,
+.att-cal__day[aria-expanded='true'] .att-cal__circle { transform: translateY(-1px); box-shadow: 0 0 0 1px var(--input); }
+.att-cal__day.is-dimmed .att-cal__circle { opacity: var(--cal-dim); }
+.att-cal__day.is-dimmed:focus-visible .att-cal__circle,
+.att-cal__day.is-dimmed[aria-expanded='true'] .att-cal__circle { opacity: 1; }
+@media (hover: hover) {
+  .att-cal__day:hover .att-cal__circle { transform: translateY(-1px); box-shadow: 0 0 0 1px var(--input); }
+  .att-cal__day.is-dimmed:hover .att-cal__circle { opacity: 1; }
+}
+
+/* Day details: tooltip on hover/focus, popover when pinned. Centered on the day's column and
+   clamped to the calendar width; below the day in the upper rows, above it in the lower rows. */
+.att-cal__panel { position: absolute; z-index: 5; width: var(--cal-panel-w);
+  top: calc(50% + var(--cal-day) / 2 + var(--cal-panel-gap));
+  left: clamp(calc(var(--col, 3) * -100cqw / 7), calc(100cqw / 14 - var(--cal-panel-w) / 2), calc((7 - var(--col, 3)) * 100cqw / 7 - var(--cal-panel-w)));
+  padding: 13px 16px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface);
+  box-shadow: var(--shadow-popover); color: var(--text); text-align: left; font-variant-numeric: tabular-nums;
+  animation: att-cal-panel-in var(--duration-fast) var(--ease-out); }
+.att-cal__panel.is-above { top: auto; bottom: calc(50% + var(--cal-day) / 2 + var(--cal-panel-gap)); animation-name: att-cal-panel-in-above; }
+@keyframes att-cal-panel-in { from { opacity: 0; transform: translateY(3px); } }
+@keyframes att-cal-panel-in-above { from { opacity: 0; transform: translateY(-3px); } }
+.att-cal__panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.att-cal__panel-title { font-size: var(--font-small); line-height: 1.5; font-weight: 700; }
+.att-cal__panel-close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -12px -14px -12px 0;
+  border-radius: var(--radius-sm); color: var(--secondary); }
+.att-cal__panel-close:hover { background: var(--surface-hover); color: var(--text); }
+.att-cal__facts { display: grid; gap: 9px; margin: 7px 0 2px; font-size: var(--font-small); line-height: 1.5; }
+.att-cal__facts > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.att-cal__facts dt { color: var(--muted); font-weight: 500; }
+.att-cal__facts dd { margin: 0; font-weight: 600; text-align: right; }
+.att-cal__status { display: inline-block; padding: 3px 7px; border-radius: var(--radius-sm); }
+.att-cal__proof { display: flex; align-items: center; gap: 5px; width: 100%; min-height: 44px; margin-top: 8px; padding-top: 2px;
+  border-top: 1px solid var(--border); font-size: var(--font-small); line-height: 1.5; font-weight: 650; color: var(--link); text-align: left; }
+.att-cal__proof:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Loading, error and empty keep the grid's height. */
+.att-cal__skeleton { width: calc(var(--cal-day) * .7); aspect-ratio: 1; border-radius: 50%; background: var(--surface-hover); }
+.att-cal__message { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  min-height: calc(24px + var(--cal-rows, 5) * (var(--cal-row) + var(--cal-row-gap))); padding: 16px; text-align: center; }
+.att-cal__message-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--surface-hover); color: var(--secondary); }
+.att-cal__refresh { display: flex; align-items: center; gap: 8px; margin: calc(var(--cal-grid-mb) * -1 + 2px) 0 6px; }
+.att-cal__refresh-icon { flex: none; color: var(--secondary); }
+.att-cal__refresh-text { flex: 1 1 auto; min-width: 0; }
+.att-cal__refresh > button { flex: none; margin-right: -12px; }
+.att-cal__filter-note:not(:empty) { margin: calc(var(--cal-grid-mb) * -1 + 6px) 0 10px; }
+
+/* Legend: four status chips that dim the non-matching days (toggle buttons). Content-sized
+   2 × 2 columns keep "Tidak ada catatan" on one line down to a 310 px card. */
+.att-cal__legend { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr); gap: 2px 10px;
+  padding-top: var(--cal-legend-pt); border-top: 1px solid var(--border-subtle); }
+.att-cal__chip { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; padding: 5px 8px; border-radius: var(--radius-sm);
+  font-size: var(--font-small); line-height: 1.5; font-weight: 500; color: var(--secondary); text-align: left; white-space: nowrap;
+  transition: transform var(--duration-fast) var(--ease-out); }
+.att-cal__chip-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.att-cal__chip-label { min-width: 0; }
+.att-cal__chip-count { margin-left: auto; padding-left: 4px; font-weight: 700; color: var(--text); }
+.att-cal__chip-count.is-pending { width: 18px; height: 12px; border-radius: 4px; background: var(--surface-hover); }
+.att-cal__chip:not(:disabled):hover { background: var(--surface-hover); }
+.att-cal__chip[aria-pressed='true'] { background: var(--surface-hover); box-shadow: inset 0 0 0 1px var(--border); }
+.att-cal__chip:not(:disabled):active { transform: scale(.97); }
+.att-cal__chip:disabled { cursor: default; }
+
+/* Wide card: one legend row as in the 04D desktop card, once the four chips fit with two-digit
+   counts (about 520 px at 14 px and 580 px at 16 px; the 1440 px two-column card has 503 px). */
+@container (min-width: 540px) {
+  .att-cal > * { --cal-legend-pt: 15px; }
+  .att-cal__legend { display: flex; justify-content: space-between; gap: 2px; }
+  .att-cal__chip { padding: 7px 6px; }
+  .att-cal__chip-count { margin-left: 0; padding-left: 0; }
+}
+@container (min-width: 600px) {
+  .att-cal__chip { font-size: var(--font-body); }
+}
+
+/* Narrow card (04D ≤ 480 px content): one type step down, compact rows. */
+@container (max-width: 480px) {
+  .att-cal > * { --cal-row: 44px; --cal-row-gap: 2px; --cal-grid-mt: 14px; --cal-grid-mb: 10px; }
+  .att-cal__period, .att-cal__weekday { font-size: var(--font-small); }
+  .att-cal__circle { font-size: var(--font-body); }
+}
+
+/* Phone card (04D ≤ 375 px content): the month switcher takes its own full-width row. */
+@container (max-width: 375px) {
+  .att-cal > * { --cal-grid-mt: 10px; }
+  .att-cal__head { gap: 10px; }
+  .att-cal__title { flex: 1 0 100%; }
+  .att-cal__period { flex: 1 0 100%; justify-content: space-between; }
+}
+
+/* Very narrow card: chips share the width and their labels may wrap. */
+@container (max-width: 310px) {
+  .att-cal__legend { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
+  .att-cal__chip { padding-inline: 4px; white-space: normal; }
+}
+@container (max-width: 300px) {
+  .att-cal > * { --cal-day: min(32px, 13cqw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .att-cal__circle, .att-cal__chip { transition: none; }
+  .att-cal__body.is-entering, .att-cal__panel { animation: none; }
+  .att-cal__day:focus-visible .att-cal__circle,
+  .att-cal__day[aria-expanded='true'] .att-cal__circle,
+  .att-cal__chip:not(:disabled):active { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) and (hover: hover) {
+  .att-cal__day:hover .att-cal__circle { transform: none; }
+}
+
+/* Windows high contrast: keep the status dots and today's circle, mark the pressed chip. */
+@media (forced-colors: active) {
+  .att-cal__dot, .att-cal__chip-dot, .att-cal__circle.is-today { forced-color-adjust: none; }
+  .att-cal__chip[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .att-cal__panel { border-color: CanvasText; }
+}

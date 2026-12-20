@@ -1,0 +1,73 @@
+/* MonthlySummary and ArrivalChart (04D .summary-grid: .arrival + #stats). Token values only.
+   04D geometry kept where no token applies: plot 152 px tall with 42 px above for the pill and
+   52 px below for the day labels, a 49 px time gutter (43 px when narrow), bars min(66%, 43 px)
+   wide with fully rounded tops, a 14 × 3 px empty marker and the pill 7 px above its bar. */
+
+/* ---- MonthlySummary: 2 × 2 while each card keeps ≥ ~150 px (also on a 358 px phone), one
+   column below that (320 px screens). Rows share the height of the row the page gives us. */
+.monthly-summary { container-type: inline-size; container-name: monthly-summary; min-width: 0; }
+.monthly-summary__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr;
+  gap: var(--space-cards); height: 100%; margin: 0; padding: 0; list-style: none; }
+.monthly-summary__grid > li { display: flex; min-width: 0; }
+@container monthly-summary (max-width: 19.99rem) {
+  .monthly-summary__grid { grid-template-columns: minmax(0, 1fr); }
+}
+.monthly-summary__state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; min-height: 240px; }
+
+/* ---- ArrivalChart card. */
+.arrival-chart { container-type: inline-size; container-name: arrival-chart; display: flex; flex-direction: column; min-width: 0;
+  font-variant-numeric: tabular-nums; }
+.arrival-plot { position: relative; isolation: isolate; display: grid; flex: 1 0 auto; min-height: 152px; margin: 42px 0 52px 49px; }
+
+/* Gridlines (--grid) and the dashed 08.00 reference (--chart-reference); labels sit in the gutter. */
+.arrival-gridline { position: absolute; left: 0; right: 0; height: 1px; background: var(--grid); pointer-events: none; }
+.arrival-gridline > span { position: absolute; top: 0; left: -49px; transform: translateY(-50%); white-space: nowrap;
+  font-size: var(--font-caption); line-height: var(--leading-caption); font-weight: 500; color: var(--muted); }
+.arrival-gridline[data-reference] { z-index: 2; height: 0; background: none; border-top: 1px dashed var(--chart-reference); }
+.arrival-gridline[data-reference] > span { font-weight: 700; color: var(--text); }
+
+/* One column per day; the whole column (and its day label) is the hover/tap target. */
+.arrival-column { position: relative; display: block; min-width: 0; padding: 0; border-radius: var(--radius-sm); background: none; color: inherit; }
+.arrival-bar { position: absolute; bottom: 0; left: 50%; width: min(66%, 43px); height: var(--h); min-height: 2px;
+  transform: translateX(-50%); border-radius: 80px 80px 0 0; pointer-events: none; }
+/* No record: no bar, only a short neutral marker in the status-dot colour the calendar uses for
+   Belum absen / Tidak ada catatan (04D: a #CBD5E1 stub; today's crimson stub is not ported). */
+.arrival-empty { position: absolute; bottom: 0; left: 50%; width: 14px; height: 3px; transform: translateX(-50%);
+  border-radius: 4px; background: var(--tanpa-catatan-dot); pointer-events: none; }
+
+/* Dark pill: hidden until hover, focus or tap; first columns anchor left, last ones right. */
+.arrival-pill { position: absolute; z-index: 4; bottom: calc(var(--h) + 7px); left: 50%; padding: 5px 10px;
+  border-radius: var(--radius-pill); background: var(--ink); color: var(--surface); box-shadow: var(--shadow-popover);
+  font-size: var(--font-caption); line-height: 1.4; font-weight: 600; white-space: nowrap; pointer-events: none;
+  opacity: 0; transform: translate(-50%, 4px);
+  transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out); }
+.arrival-column[data-empty] .arrival-pill { bottom: 14px; }
+.arrival-column[data-align='start'] .arrival-pill { left: -4px; transform: translateY(4px); }
+.arrival-column[data-align='end'] .arrival-pill { left: auto; right: -4px; transform: translateY(4px); }
+.arrival-column[data-active] .arrival-pill { opacity: 1; transform: translate(-50%, 0); }
+.arrival-column[data-active]:is([data-align='start'], [data-align='end']) .arrival-pill { transform: translateY(0); }
+
+/* X labels: short weekday over the day number; today in bold. */
+.arrival-day { position: absolute; top: calc(100% + 8px); left: 0; width: 100%; text-align: center;
+  font-size: var(--font-caption); line-height: var(--leading-caption); font-weight: 500; color: var(--secondary); }
+.arrival-day > span { display: block; line-height: 1.3; font-weight: 400; }
+.arrival-column[data-today] .arrival-day, .arrival-column[data-today] .arrival-day > span { font-weight: 700; color: var(--text); }
+.arrival-day-skeleton { width: 24px; height: 10px; margin: 4px auto 0; border-radius: 4px; background: var(--surface-hover); }
+
+/* Loading, empty and error keep the plot's footprint (42 + 152 + 52 px). */
+.arrival-state { display: flex; flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 246px; padding-block: 16px; text-align: center; }
+/* Without the date range line (error before any data) add its 4 + 21 px so the card keeps its height. */
+.arrival-chart > h3 + .arrival-state { min-height: 271px; }
+
+/* Forced colours would erase the bar fills; keep them (the hidden table carries the same data). */
+@media (forced-colors: active) {
+  .arrival-bar, .arrival-empty { forced-color-adjust: none; }
+}
+
+/* 04D narrows the time gutter and the pill padding on small cards (≤ 550 px screens). */
+@container arrival-chart (max-width: 26.25rem) {
+  .arrival-plot { margin-left: 43px; }
+  .arrival-gridline > span { left: -43px; }
+  .arrival-pill { padding-inline: 7px; }
+}

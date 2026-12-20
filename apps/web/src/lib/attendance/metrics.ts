@@ -13,6 +13,27 @@ export interface AttendanceMetrics {
   }): DashboardSummary
   monthly(employeeId: string, month: Month,
     days: readonly AttendanceDay[]): EmployeeAttendanceSummary
+  // Same scope as monthly(), with every counter (eligible working days, pending, no record,
+  // closed without record). Display-only helper for the dashboard notes; no wire type changes.
+  monthlyBreakdown(employeeId: string, month: Month,
+    days: readonly AttendanceDay[]): MonthlyBreakdown
+}
+
+export interface MonthlyBreakdown {
+  eligible: number
+  checkedIn: number
+  onTime: number
+  late: number
+  pending: number
+  noRecord: number
+  closedWithoutRecord: number
+  punctualityPct: number | null
+}
+
+function monthScope(employeeId: string, month: Month, days: readonly AttendanceDay[]): AttendanceDay[] {
+  if (!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)) throw new RangeError('Bulan tidak valid.')
+  return days.filter(day => day.date.startsWith(`${month}-`) &&
+    (day.kind !== 'RECORDED' || day.record.employeeId === employeeId))
 }
 
 function count(days: readonly AttendanceDay[]) {
@@ -41,10 +62,10 @@ export const attendanceMetrics: AttendanceMetrics = {
     return { ...scope, asOf, ...count(scoped.map(row => row.day)), trend }
   },
   monthly(employeeId, month, days) {
-    if (!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)) throw new RangeError('Bulan tidak valid.')
-    const scoped = days.filter(day => day.date.startsWith(`${month}-`) &&
-      (day.kind !== 'RECORDED' || day.record.employeeId === employeeId))
-    const { checkedIn, onTime, late, punctualityPct } = count(scoped)
+    const { checkedIn, onTime, late, punctualityPct } = count(monthScope(employeeId, month, days))
     return { employeeId, month, checkedIn, onTime, late, punctualityPct }
+  },
+  monthlyBreakdown(employeeId, month, days) {
+    return count(monthScope(employeeId, month, days))
   },
 }

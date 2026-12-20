@@ -1,0 +1,118 @@
+/* "Absensi WFH" dialog (04D #modal.wide): requirement cards, map illustration, camera stage.
+   Colours and type come from tokens.css. 04D geometry without a token (card padding 15/13 px,
+   grid gap 15/12 px, media height 154/130 px, pin 29 px) is kept as plain values, as in
+   attendance-identity.css. Values that had no token in 04D and use the nearest token instead:
+   map ground #EDF1F4 -> --surface-hover, map border #E6EAF0 -> --border, chip text 11 px ->
+   --font-caption (12 px), status/hint/meta text 13 px -> --font-caption / --font-small,
+   control heights 36-40 px -> --space-control (44 px), radius 10 px -> --radius-button.
+   Translucent fills are color-mix() of tokens (04D: accuracy rgb(223 49 49 / 12%), chip
+   #ffffffea, pin shadow #7f1d1d33). No motion here besides the Overlay's own entrance. */
+
+/* Local workaround: the UA rule dialog:modal { max-width: calc(100% - 6px - 2em) } caps the
+   wide dialog at 352 px on a 390 px screen (04D: 376 px); the Overlay width already keeps a margin. */
+.attendance-dialog { max-width: none; }
+
+/* Dialog body */
+.attendance-dialog__requirements { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 19px 0 11px; }
+.attendance-dialog__requirements h3 { font-size: var(--font-body); font-weight: 700; line-height: 1.32; letter-spacing: -.01em; }
+.attendance-dialog__requirements [role='status'] { font-size: var(--font-small); color: var(--secondary); }
+.attendance-dialog__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.attendance-dialog__note { display: flex; align-items: flex-start; gap: 8px; margin-top: 15px; padding: 11px 12px; border-radius: var(--radius-button);
+  background: var(--page); font-size: var(--font-small); line-height: 1.55; color: var(--secondary); }
+.attendance-dialog__note svg, .attendance-dialog__banner > svg { flex: none; width: 16px; height: 16px; margin-top: 3px; }
+/* Same treatment as the S1 login error. */
+.attendance-dialog__banner { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 10px; margin-top: 12px; padding: 12px;
+  border: 1px solid var(--danger-border); border-radius: var(--radius-input); background: var(--danger-bg); color: var(--error);
+  font-size: var(--font-small); line-height: 1.5; scroll-margin: 76px 0 100px; }
+.attendance-dialog__banner > p { flex: 1 1 14rem; min-width: 0; }
+.attendance-dialog__banner > button { flex: none; margin-left: auto; }
+
+/* Footer: Batal · reason · Konfirmasi absensi (04D: reason right-aligned between the buttons). */
+.attendance-dialog .overlay-foot { gap: 14px; }
+.attendance-dialog__reason { flex: 1 1 8rem; min-width: 8rem; max-width: 55%; margin-left: auto; text-align: right;
+  font-size: var(--font-small); line-height: 1.45; color: var(--secondary); }
+.attendance-dialog__confirm { flex: none; }
+.attendance-dialog__confirm[aria-busy='true'] { cursor: progress; }
+
+/* Requirement card */
+.evidence-card { min-width: 0; padding: 15px; border: 1px solid var(--border); border-radius: var(--radius-tile); background: var(--surface); }
+.evidence-card__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.evidence-card__title { display: flex; align-items: center; gap: 8px; font-size: var(--font-body); font-weight: 650; line-height: 1.32; }
+.evidence-card__title svg { flex: none; width: 17px; height: 17px; color: var(--secondary); }
+/* Status text with a 6 px dot; the text carries the meaning, the dot only repeats it. */
+.evidence-status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-caption); line-height: 1.4; color: var(--secondary); }
+.evidence-status::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--input); }
+.evidence-status[data-tone='ready']::before { background: var(--hadir-dot); }
+.evidence-status[data-tone='busy']::before { background: var(--link); }
+
+/* Map illustration (decorative) */
+.evidence-map { position: relative; display: flex; align-items: center; justify-content: center; height: 154px; overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface-hover); }
+.evidence-map__art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; user-select: none; }
+.evidence-map__accuracy { position: absolute; border: 1.5px solid var(--focus); border-radius: 50%;
+  background: color-mix(in srgb, var(--brand) 12%, transparent); }
+.evidence-map__pin { position: relative; top: -12px; width: 29px; height: 29px; max-width: none; user-select: none;
+  filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--brand-dark) 20%, transparent)); }
+.evidence-map[data-stale] .evidence-map__accuracy, .evidence-map[data-stale] .evidence-map__pin { opacity: .45; }
+.evidence-map__chip { position: absolute; right: 5px; bottom: 4px; padding: 1px 5px; border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); font-size: var(--font-caption); line-height: 1.5; color: var(--secondary); }
+
+/* Text equivalent of the map + the location action */
+.evidence-position { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.evidence-position > div { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.evidence-position b { display: block; font-size: var(--font-body); font-weight: 650; line-height: 1.4; }
+.evidence-position small { display: block; margin-top: 3px; font-size: var(--font-small); line-height: 1.4; color: var(--secondary); }
+.evidence-position small + small { margin-top: 1px; }
+
+/* Camera stage: only the live viewport is dark. */
+.evidence-stage { position: relative; display: grid; place-items: center; height: 154px; max-height: 35dvh; overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface-hover); }
+.evidence-stage[data-variant='blank'] { border-style: dashed; border-color: var(--input); background: var(--page); }
+.evidence-stage[data-variant='live'] { border-color: var(--ink); background: var(--ink); }
+.evidence-stage > video, .evidence-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.evidence-stage > video { object-fit: cover; transform: scaleX(-1); background: var(--ink); }
+.evidence-stage > img { object-fit: contain; background: var(--surface-hover); }
+.evidence-stage__placeholder { display: grid; justify-items: center; gap: 12px; padding: 12px; text-align: center;
+  font-size: var(--font-small); color: var(--secondary); }
+.evidence-stage__placeholder > svg { width: 35px; height: 35px; stroke-width: 1.35; color: var(--secondary); }
+
+/* Card buttons (04D .secondary/.primary inside a requirement; 44 px targets) */
+.evidence-actions { position: relative; display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+.evidence-btn { position: relative; display: inline-flex; flex: 1 1 8rem; align-items: center; justify-content: center; min-height: var(--space-control);
+  padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-button); background: var(--surface); color: var(--text);
+  font-size: var(--font-small); font-weight: 600; line-height: 1.25; white-space: nowrap; cursor: pointer; user-select: none; }
+.evidence-btn[data-size='fit'] { flex: none; padding: 0 14px; }
+.evidence-btn__label { display: inline-flex; align-items: center; gap: 6px; }
+.evidence-btn__label svg { flex: none; width: 16px; height: 16px; }
+.evidence-btn__spinner { position: absolute; width: 18px; height: 18px; }
+.evidence-btn[aria-busy='true'] { cursor: progress; }
+.evidence-btn[aria-busy='true'] .evidence-btn__label { opacity: 0; }
+.evidence-btn:hover:not(:disabled, [aria-disabled='true']) { background: var(--surface-hover); }
+.evidence-btn[data-variant='primary'] { border-color: var(--brand); background: var(--brand); color: var(--on-brand); }
+.evidence-btn[data-variant='primary']:hover:not(:disabled, [aria-disabled='true']) { border-color: var(--brand-hover); background: var(--brand-hover); }
+.evidence-btn:disabled { cursor: not-allowed; border-color: var(--disabled); background: var(--disabled); color: var(--secondary); }
+/* The file input is visually hidden but focusable; its label is the visible button. */
+.evidence-upload:focus-visible + .evidence-btn { outline: var(--ring-width) solid var(--focus); outline-offset: var(--ring-offset); }
+.evidence-upload:disabled + .evidence-btn { cursor: not-allowed; border-color: var(--disabled); background: var(--disabled); color: var(--secondary); }
+
+/* Messages */
+.evidence-error, .evidence-notice { display: flex; align-items: flex-start; gap: 6px; margin-top: 9px; font-size: var(--font-small); line-height: 1.45; }
+.evidence-error { color: var(--error); }
+.evidence-notice { color: var(--secondary); }
+.evidence-error svg, .evidence-notice svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.evidence-foot { margin-top: 9px; font-size: var(--font-caption); line-height: 1.5; color: var(--secondary); }
+
+@media (min-width: 640px) {
+  .attendance-dialog__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+}
+
+@media (max-width: 639.98px) {
+  .attendance-dialog__requirements { margin-top: 16px; }
+  .evidence-card { padding: 13px; }
+  .evidence-map { height: 130px; }
+  .evidence-position .evidence-btn { padding-inline: 10px; }
+  /* 04D mobile footer: the reason on its own row, then Batal and a wide confirm. */
+  .attendance-dialog .overlay-foot { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; }
+  .attendance-dialog__reason { grid-row: 1; grid-column: 1 / -1; max-width: none; margin: 0; text-align: left; }
+  .attendance-dialog__reason:empty { display: none; }
+}

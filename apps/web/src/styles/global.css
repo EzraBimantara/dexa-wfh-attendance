@@ -77,7 +77,17 @@
 .app-overlay { border: 0; padding: var(--space-card); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain;
   box-shadow: var(--shadow-modal); animation: overlay-in var(--duration-base) var(--ease-out); }
 .app-overlay::backdrop { background: var(--overlay); }
-.overlay-modal { width: min(440px, calc(100% - 32px)); border-radius: var(--radius-modal); }
+/* max-width: none drops the UA dialog:modal cap (calc(100% - 6px - 2em)) so the sizes below apply. */
+.overlay-modal { width: min(440px, calc(100% - 32px)); max-width: none; border-radius: var(--radius-modal); }
+.overlay-size-md { width: min(462px, calc(100% - 28px)); }
+.overlay-size-lg { width: min(858px, calc(100% - 28px)); }
+/* 04D modal shell: the dialog scrolls, header and footer stay pinned with dividers. */
+.overlay-sectioned { padding: 0; max-height: 94dvh; font-variant-numeric: tabular-nums; }
+.overlay-head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 60px; padding: 8px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.overlay-body { padding: 20px 24px; }
+.overlay-foot { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px;
+  padding: 16px 24px; border-top: 1px solid var(--border); background: var(--surface); }
 .overlay-drawer { margin: 0; inset: 0 auto 0 0; width: min(300px, calc(100% - 48px)); max-width: none; height: 100dvh; max-height: 100dvh;
   border-radius: 0 var(--radius-card) var(--radius-card) 0; animation-name: drawer-in; }
 /* [open] keeps the UA display:none for a closed dialog; the footer sits at the bottom. */
@@ -96,6 +106,10 @@
 @keyframes sheet-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 639.98px) {
+  .overlay-size-md, .overlay-size-lg { width: calc(100% - 16px); }
+  .overlay-head { min-height: 56px; padding: 6px 16px; }
+  .overlay-body { padding: 16px; }
+  .overlay-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
   .login-page::before { min-height: 60px; }
   .login-page::after { min-height: 16px; }
   .deka-peek { width: 88px; height: 49px; top: -43px; right: 16px; }

@@ -3,13 +3,16 @@ import type { DemoScenario, RequestOptions, Role, User } from '../../types'
 import { ApiError, notImplemented } from '../errors'
 import { loginSchema } from '../auth-schema'
 import { createClock } from './clock'
-import type { ClockSources } from './clock'
+import type { ClockSources, ServerClock } from './clock'
+import type { Dataset } from './schema'
+import { instantMs } from '../../lib/date-time/wib'
 import { MockStore } from './store'
 import type { StorageNotice, StoragePort } from './store'
 import { scenarioSchema } from './schema'
 import { createTransport } from './transport'
 import type { abortableDelay } from './transport'
 import { activeSession, authenticate, employeeUser, invalidLogin, isActiveEmployee } from './auth'
+import { createMockAttendance } from './attendance'
 import { admin } from './seed'
 
 const DEMO_EMPLOYEE_NIK = 'EMP-001'
@@ -20,9 +23,18 @@ export function createMockClient(options: {
   delay?: typeof abortableDelay
 }): ApiClient {
   const store = new MockStore(options.storage, options.notice)
+  // Opens a scenario: its dataset (seeded on first use) and a clock that starts no earlier than
+  // the latest stored check-in (rules.ts accepts checkedInAt <= now). Only S2 submits can lie
+  // past a preset anchor; fresh seeds always start at the anchor.
+  function openScenario(value: DemoScenario): { clock: ServerClock; dataset: Dataset } {
+    const data = store.bootstrap(value, createClock(value, options.clockSources).now())
+    let latest = Number.NEGATIVE_INFINITY
+    for (const row of data.records) latest = Math.max(latest, instantMs(row.checkedInAt))
+    const notBefore = Number.isFinite(latest) ? new Date(latest).toISOString() : undefined
+    return { clock: createClock(value, options.clockSources, notBefore), dataset: data }
+  }
   let scenario: DemoScenario = options.dev ? 'ON_TIME' : 'REAL'
-  let clock = createClock(scenario, options.clockSources)
-  let dataset = store.bootstrap(scenario, clock.now())
+  let { clock, dataset } = openScenario(scenario)
   // Every session transition bumps the revision. A login or logout that started under an
   // older revision is discarded after latency instead of overwriting the newer session.
   let revision = 0
@@ -41,6 +53,15 @@ export function createMockClient(options: {
     return { ...user }
   }
   const pending = (role: Role, opt?: RequestOptions): Promise<never> => transport.request(notImplemented, { role, opt })
+  // S2 employee attendance operations. Getters keep them bound to the live scenario, dataset
+  // and revision so stale in-flight requests are dropped instead of crossing contexts.
+  const domain = createMockAttendance({
+    store, transport,
+    scenario: () => scenario,
+    dataset: () => dataset,
+    revision: () => revision,
+    now: () => clock.now(),
+  })
   return {
     auth: {
       login: (input, opt) => {
@@ -69,12 +90,12 @@ export function createMockClient(options: {
       divisions: opt => pending('ADMIN_HRD', opt), list: (_filter, opt) => pending('ADMIN_HRD', opt),
       detail: (_id, opt) => pending('ADMIN_HRD', opt), create: (_input, opt) => pending('ADMIN_HRD', opt),
       update: (_id, _input, opt) => pending('ADMIN_HRD', opt), softDelete: (_id, opt) => pending('ADMIN_HRD', opt),
-      self: opt => pending('EMPLOYEE', opt), updateOwnPhoto: (_file, opt) => pending('EMPLOYEE', opt),
+      self: domain.self, updateOwnPhoto: (_file, opt) => pending('EMPLOYEE', opt),
     },
     attendance: {
-      state: opt => pending('EMPLOYEE', opt), submit: (_input, opt) => pending('EMPLOYEE', opt),
-      history: (_filter, opt) => pending('EMPLOYEE', opt), calendar: (_month, opt) => pending('EMPLOYEE', opt),
-      receipt: (_id, opt) => pending('EMPLOYEE', opt),
+      ...domain.attendance,
+      // Riwayat belongs to S3 and stays an explicit 501 (after the role check).
+      history: (_filter, opt) => pending('EMPLOYEE', opt),
     },
     monitoring: {
       list: (_filter, opt) => pending('ADMIN_HRD', opt), summary: (_scope, opt) => pending('ADMIN_HRD', opt),
@@ -103,8 +124,7 @@ export function createMockClient(options: {
         if (!parsed.success) throw new ApiError(422, 'INVALID_SCENARIO', 'Scenario tidak valid.')
         revision++
         scenario = parsed.data
-        clock = createClock(scenario, options.clockSources)
-        dataset = store.bootstrap(scenario, clock.now())
+        ;({ clock, dataset } = openScenario(scenario))
         // The session survives a scenario switch only if the account is active there.
         store.session = activeSession(store.session, dataset)
       },
