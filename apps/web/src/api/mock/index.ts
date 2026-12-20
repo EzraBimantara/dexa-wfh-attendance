@@ -1,6 +1,6 @@
 import type { ApiClient } from '../client'
-import type { DemoScenario, RequestOptions, Role, User } from '../../types'
-import { ApiError, notImplemented } from '../errors'
+import type { DemoScenario, Role, User } from '../../types'
+import { ApiError } from '../errors'
 import { loginSchema } from '../auth-schema'
 import { createClock } from './clock'
 import type { ClockSources, ServerClock } from './clock'
@@ -13,6 +13,7 @@ import { createTransport } from './transport'
 import type { abortableDelay } from './transport'
 import { activeSession, authenticate, employeeUser, invalidLogin, isActiveEmployee } from './auth'
 import { createMockAttendance } from './attendance'
+import { createMockEmployees } from './employees'
 import { createMockMonitoring } from './monitoring'
 import { admin } from './seed'
 
@@ -60,7 +61,6 @@ export function createMockClient(options: {
     store.session = user
     return withPhoto({ ...user })
   }
-  const pending = (role: Role, opt?: RequestOptions): Promise<never> => transport.request(notImplemented, { role, opt })
   // S2 employee attendance operations. Getters keep them bound to the live scenario, dataset
   // and revision so stale in-flight requests are dropped instead of crossing contexts.
   const runtime = {
@@ -71,8 +71,11 @@ export function createMockClient(options: {
     now: () => clock.now(),
   }
   const domain = createMockAttendance(runtime)
-  // S3B HRD monitoring: read-only views over the same dataset, scenario and clock.
+  // S3B HRD monitoring: read-only views over the same dataset, scenario and clock (S4 adds the
+  // per-employee history and summary of Detail Karyawan).
   const hrd = createMockMonitoring(runtime)
+  // S4 Master Karyawan: create, edit, (de)activate and soft delete; records stay read-only.
+  const master = createMockEmployees(runtime)
   return {
     auth: {
       login: (input, opt) => {
@@ -98,17 +101,11 @@ export function createMockClient(options: {
       },
     },
     employees: {
-      divisions: hrd.divisions, list: (_filter, opt) => pending('ADMIN_HRD', opt),
-      detail: (_id, opt) => pending('ADMIN_HRD', opt), create: (_input, opt) => pending('ADMIN_HRD', opt),
-      update: (_id, _input, opt) => pending('ADMIN_HRD', opt), softDelete: (_id, opt) => pending('ADMIN_HRD', opt),
+      divisions: hrd.divisions, ...master,
       self: domain.self, updateOwnPhoto: domain.updateOwnPhoto,
     },
     attendance: domain.attendance,
-    monitoring: {
-      ...hrd.monitoring,
-      employeeHistory: (_id, _filter, opt) => pending('ADMIN_HRD', opt),
-      employeeSummary: (_id, _month, opt) => pending('ADMIN_HRD', opt),
-    },
+    monitoring: hrd.monitoring,
     // Demo controls exist only for DEV + mock. They are exempt from simulated failure so
     // the toggle can always be switched off again.
     ...(options.dev ? { demo: {

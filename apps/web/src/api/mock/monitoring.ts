@@ -2,14 +2,14 @@ import type { ApiClient } from '../client'
 import type {
   DashboardSummary, Instant, LocalDate, MonitoringFilter, MonitoringRow, TrendPoint
 } from '../../types'
-import { paginate } from '../../lib/attendance/history'
+import { paginate, queryHistory } from '../../lib/attendance/history'
 import { dayStatus } from '../../lib/attendance/labels'
 import { attendanceMetrics } from '../../lib/attendance/metrics'
 import { attendanceRules } from '../../lib/attendance/rules'
 import { addDays, instantMs, isWorkday, wibParts } from '../../lib/date-time/wib'
 import { monitoringFilterSchema, monitoringScopeSchema } from '../attendance-schema'
 import { ApiError } from '../errors'
-import { clone, contextGuard, recordOf } from './attendance'
+import { classifyMonth, clone, contextGuard, parseHistoryFilter, parseMonth, recordOf } from './attendance'
 import type { MockRuntime, Snapshot } from './attendance'
 import { isEligible } from './store'
 
@@ -39,7 +39,7 @@ function checkScope(snap: Snapshot, date: LocalDate, divisionId: string | undefi
 
 export function createMockMonitoring(runtime: MockRuntime): {
   divisions: ApiClient['employees']['divisions']
-  monitoring: Pick<ApiClient['monitoring'], 'summary' | 'list' | 'detail' | 'photo'>
+  monitoring: ApiClient['monitoring']
 } {
   const { snapshot, assertCurrent } = contextGuard(runtime)
 
@@ -108,6 +108,14 @@ export function createMockMonitoring(runtime: MockRuntime): {
     })
     if (day.kind !== 'RECORDED') throw new ApiError(404, 'ATTENDANCE_NOT_FOUND', 'Data absensi tidak ditemukan.')
     return { employee, record: day.record }
+  }
+
+  // Detail Karyawan (S4) reads by the stable employeeId, so a new NIK keeps the history. A
+  // soft-deleted employee keeps it too; only an unknown id is 404.
+  function employeeId(snap: Snapshot, id: unknown): string {
+    const employee = typeof id === 'string' ? snap.dataset.employees.find(row => row.id === id) : undefined
+    if (!employee) throw new ApiError(404, 'EMPLOYEE_NOT_FOUND', 'Karyawan tidak ditemukan.')
+    return employee.id
   }
 
   return {
@@ -179,6 +187,29 @@ export function createMockMonitoring(runtime: MockRuntime): {
           const photo = runtime.store.photos.get(snap.scenario)?.get(record.id)
           if (!photo) throw new ApiError(404, 'PHOTO_NOT_FOUND', 'Foto bukti tidak tersedia.')
           return photo.slice(0, photo.size, photo.type)
+        }, { role: 'ADMIN_HRD', opt })
+      },
+
+      // One employee's month in the same classification as the own Riwayat: eligible working days
+      // up to today, filtered, sorted and paginated. Read-only, no evidence.
+      employeeHistory: (id, filter, opt) => {
+        const snap = snapshot()
+        return runtime.transport.request(user => {
+          assertCurrent(snap, user)
+          const employee = employeeId(snap, id)
+          const parsed = parseHistoryFilter(filter)
+          return queryHistory(classifyMonth(runtime, snap, employee, parsed.month), parsed)
+        }, { role: 'ADMIN_HRD', opt })
+      },
+
+      // Ringkasan absensi of the whole month (metrics.ts); table filters never change it.
+      employeeSummary: (id, month, opt) => {
+        const snap = snapshot()
+        return runtime.transport.request(user => {
+          assertCurrent(snap, user)
+          const employee = employeeId(snap, id)
+          const value = parseMonth(month)
+          return attendanceMetrics.monthly(employee, value, classifyMonth(runtime, snap, employee, value))
         }, { role: 'ADMIN_HRD', opt })
       },
     },

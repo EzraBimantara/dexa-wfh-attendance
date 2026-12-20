@@ -8,11 +8,13 @@ const instant = z.string().refine(value => { try { instantMs(value); return true
 const id = z.string().min(1).max(100)
 const text = z.string().max(200)
 const division = z.object({ id, code: z.enum(['IT', 'HR', 'FINANCE', 'OPERATIONS', 'QA', 'RND', 'OTHER']), name: text })
+// Synthetic office domain of every mock account (no real addresses in fixtures or local data).
+export const OFFICE_EMAIL_DOMAIN = '@dexa.example'
 
 // Explicit allowlist: unknown fields are stripped at read AND write boundaries.
 // Evidence, session, credentials, avatar data URLs and raw coordinates cannot persist.
 const employee = z.object({
-  id, nik: id, name: text, email: z.string().email().endsWith('@dexa.example'),
+  id, nik: id, name: text, email: z.string().email().endsWith(OFFICE_EMAIL_DOMAIN),
   divisionId: id, division, active: z.boolean(), avatarUrl: z.null(), city: text.nullable(),
   eligibleFrom: date, createdAt: instant, updatedAt: instant, deletedAt: instant.nullable(),
 })

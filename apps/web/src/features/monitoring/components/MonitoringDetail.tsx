@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { CircleCheck, Clock3, ClockAlert, ImageOff, MapPin, RefreshCw } from 'lucide-react'
+import { CircleCheck, Clock3, ClockAlert, ImageOff, MapPin, RefreshCw, UserRound } from 'lucide-react'
 import { ApiError } from '../../../api/errors'
 import { Avatar } from '../../../components/ui/Avatar'
 import { Badge } from '../../../components/ui/Badge'
@@ -33,8 +33,11 @@ function EvidenceImage({ blob, alt }: { blob: Blob; alt: string }) {
 
 // Detail absensi (04D "Detail absensi"): read-only white modal. Metadata shows at once from the
 // table row and is confirmed by monitoring.detail; the photo is fetched only when the server
-// reports one, and a photo failure never hides the metadata. "Detail Karyawan" waits for S4.
-export function MonitoringDetail({ target, onClose }: { target: DetailTarget; onClose: () => void }) {
+// reports one, and a photo failure never hides the metadata. "Detail Karyawan" (S4) closes this
+// modal and opens the employee panel of the same employeeId.
+export function MonitoringDetail({ target, onClose, onEmployee }: {
+  target: DetailTarget; onClose: () => void; onEmployee: (employeeId: string) => void
+}) {
   const { retry: recheckSession } = useAuth()
   const detail = useMonitoringDetail(target.record.id)
   const available = !!detail.data?.photoAvailable
@@ -50,7 +53,10 @@ export function MonitoringDetail({ target, onClose }: { target: DetailTarget; on
   const photoError = photo.data ? undefined : queryIssue(photo.error)
 
   return <Overlay open title="Detail absensi" onClose={onClose} size="md" layout="sectioned"
-    footer={<Button variant="secondary" onClick={onClose} autoFocus>Tutup</Button>}>
+    footer={<>
+      <Button variant="secondary" onClick={onClose} autoFocus>Tutup</Button>
+      <Button icon={UserRound} onClick={() => onEmployee(employee.id)}>Detail Karyawan</Button>
+    </>}>
     {missing ? <p role="alert" className="monitoring-check__note">Data absensi tidak ditemukan. Muat ulang daftar absensi.</p> : <>
       <div className="monitoring-check__id">
         <Avatar name={employee.name} src={employee.avatarUrl} decorative />

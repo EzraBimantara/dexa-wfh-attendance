@@ -2,14 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import {
-  ArrowDownUp, ArrowUpRight, BriefcaseBusiness, Building2, CalendarDays, CalendarX2, ChevronDown, CircleCheck,
-  Clock3, ClockAlert, Download, Eye, Hourglass, ListFilter, LoaderCircle, MapPin, Megaphone, Monitor, RefreshCw,
-  RotateCcw, Search, Settings, Target, UserCheck, Users, Wallet,
+  ArrowDownUp, ArrowUpRight, Building2, CalendarDays, CalendarX2, ChevronDown, CircleCheck,
+  Clock3, ClockAlert, Download, Eye, Hourglass, ListFilter, LoaderCircle, MapPin, RefreshCw,
+  RotateCcw, Search, Target, UserCheck, Users,
 } from 'lucide-react'
 import { ApiError } from '../../api/errors'
 import dekaWave from '../../assets/mascot/deka-wave.webp'
 import { Avatar } from '../../components/ui/Avatar'
 import { Badge } from '../../components/ui/Badge'
+import { divisionIcons } from '../../components/ui/division-icons'
 import type { BadgeIntent } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { DataTable } from '../../components/ui/DataTable'
@@ -20,10 +21,13 @@ import { StatCard } from '../../components/ui/StatCard'
 import { attendanceRules } from '../../lib/attendance/rules'
 import { formatLocalDate, formatPercent, formatWibTime } from '../../lib/date-time/format'
 import { assertLocalDate, wibParts } from '../../lib/date-time/wib'
-import type { AttendanceDay, Division, LocalDate, MonitoringRow } from '../../types'
+import type { AttendanceDay, LocalDate, MonitoringRow } from '../../types'
 import { useAuth } from '../auth/auth-context'
 import { isAbortError, isUnauthorized, queryIssue } from '../attendance/query-issue'
 import { downloadCsv } from '../employee-history/csv'
+import { Notice } from '../employees/components/AccountBadge'
+import { EmployeePanel } from '../employees/components/EmployeePanel'
+import { useNotice } from '../employees/use-notice'
 import { AttendanceTrend } from './components/AttendanceTrend'
 import { MonitoringDetail } from './components/MonitoringDetail'
 import type { DetailTarget } from './components/MonitoringDetail'
@@ -36,10 +40,6 @@ import type { MonitoringParams } from './monitoring-params'
 import { useDivisions, useMonitoringBoundaryRefresh, useMonitoringList, useMonitoringSummary } from './queries'
 import './monitoring.css'
 
-// 04D division icons.
-const divisionIcons: Record<Division['code'], LucideIcon> = {
-  IT: Monitor, HR: Settings, FINANCE: Wallet, OPERATIONS: Megaphone, QA: Users, RND: BriefcaseBusiness, OTHER: Building2,
-}
 const hhmm = (time: string) => time.slice(0, 5).replace(':', '.')
 const none = <><span aria-hidden="true">—</span><span className="sr-only">Tidak ada</span></>
 
@@ -91,13 +91,17 @@ export function MonitoringPage() {
   const page = list.data
 
   const [detail, setDetail] = useState<DetailTarget | null>(null)
+  // Detail Karyawan (S4): the master's employee panel, opened from Detail absensi. Closing it
+  // returns to this page with its URL filters; focus goes back to the row's Detail button.
+  const [employeeId, setEmployeeId] = useState<string | null>(null)
+  const { notice, notify } = useNotice()
   const [guideOpen, setGuideOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
   const exportRun = useRef<AbortController | null>(null)
   const listTitle = useRef<HTMLHeadingElement>(null)
 
-  useEffect(() => onSessionEnd(() => { exportRun.current?.abort(); setDetail(null); setGuideOpen(false) }), [onSessionEnd])
+  useEffect(() => onSessionEnd(() => { exportRun.current?.abort(); setDetail(null); setEmployeeId(null); setGuideOpen(false) }), [onSessionEnd])
   useEffect(() => () => exportRun.current?.abort(), [])
   const unauthorized = [divisions.error, summary.error, list.error].some(isUnauthorized)
   useEffect(() => { if (unauthorized) recheckSession() }, [unauthorized, recheckSession])
@@ -345,6 +349,9 @@ export function MonitoringPage() {
         <p><b>Ketepatan waktu</b><br />Absen hingga pukul {cutoff} WIB dihitung sebagai Hadir. Persentasenya dihitung dari karyawan yang sudah absen.</p>
       </div>
     </Overlay>}
-    {detail && <MonitoringDetail target={detail} onClose={() => setDetail(null)} />}
+    {detail && <MonitoringDetail target={detail} onClose={() => setDetail(null)}
+      onEmployee={id => { setDetail(null); setEmployeeId(id) }} />}
+    {employeeId && <EmployeePanel request={{ mode: 'detail', id: employeeId }} onClose={() => setEmployeeId(null)} onNotice={notify} />}
+    <Notice notice={notice} />
   </div>
 }

@@ -2,8 +2,10 @@ import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 
-export type OverlayVariant = 'modal' | 'drawer' | 'demo'
+export type OverlayVariant = 'modal' | 'drawer' | 'demo' | 'panel'
 // Modal widths: sm 440 px (S1 default), md 462 px and lg 858 px (04D default and wide modal).
+// Panel (04D employee workspace, right side): md fits its content up to 765 px (form), lg is
+// the full-height detail.
 export type OverlaySize = 'sm' | 'md' | 'lg'
 
 const focusable = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -16,13 +18,16 @@ const desktop = '(min-width: 1024px)'
 // padded body; the whole dialog scrolls. 'plain' keeps the S1 look for existing callers.
 export function Overlay({
   open, title, description, children, onClose, busy = false, variant = 'modal', id,
-  size = 'sm', layout = 'plain', footer, dismissOnBackdrop = true, className,
+  size = 'sm', layout = 'plain', footer, dismissOnBackdrop = true, className, view,
 }: {
   open: boolean; title: string; description?: string; children: ReactNode; onClose: () => void
   busy?: boolean; variant?: OverlayVariant; id?: string
   size?: OverlaySize; layout?: 'plain' | 'sectioned'; footer?: ReactNode
   // false keeps an overlay open on a backdrop click (e.g. a form holding an unsent photo).
   dismissOnBackdrop?: boolean; className?: string
+  // Content key of an overlay that swaps its content in place (Detail → Ubah): a new value
+  // scrolls to the top and moves focus as on open, without a second dialog.
+  view?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   // True while our own effect cleanup closes the dialog (so the close event is not mistaken
@@ -53,8 +58,11 @@ export function Overlay({
       document.addEventListener('pointerdown', outside)
       document.addEventListener('keydown', escape)
     }
-    if (variant !== 'modal') media.addEventListener('change', breakpoint)
-    ;(dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog.querySelector<HTMLElement>(focusable))?.focus()
+    if (variant === 'drawer' || variant === 'demo') media.addEventListener('change', breakpoint)
+    // A target in the sticky footer is always visible; scrolling to it would open a long dialog
+    // at its bottom (Chrome scrolls to the footer's place in the flow).
+    const target = dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog.querySelector<HTMLElement>(focusable)
+    target?.focus({ preventScroll: !!target.closest('.overlay-foot') })
     return () => {
       // Restore focus only if it was still in the overlay (or lost); never steal it from a
       // control the user activated outside the popover.
@@ -71,8 +79,17 @@ export function Overlay({
       else document.getElementById('main')?.focus()
     }
   }, [open, variant])
+  const shownView = useRef(view)
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog?.open || shownView.current === view) return
+    shownView.current = view
+    dialog.scrollTop = 0
+    ;(dialog.querySelector<HTMLElement>('[data-autofocus]') ?? dialog.querySelector<HTMLElement>(focusable))?.focus({ preventScroll: true })
+  }, [view])
   const sectioned = layout === 'sectioned'
-  const classes = ['app-overlay', `overlay-${variant}`, variant === 'modal' ? `overlay-size-${size}` : '',
+  const sizeClass = variant === 'modal' ? `overlay-size-${size}` : variant === 'panel' ? `overlay-panel-${size}` : ''
+  const classes = ['app-overlay', `overlay-${variant}`, sizeClass,
     sectioned ? 'overlay-sectioned' : '', className ?? '', 'bg-surface text-primary'].filter(Boolean).join(' ')
   const close = <button type="button" aria-label={`Tutup ${title}`} disabled={busy} onClick={onClose}
     className={`${sectioned ? '-mr-3' : '-mr-2 -mt-2'} flex min-h-control min-w-control shrink-0 items-center justify-center rounded-button text-link hover:bg-surface-hover disabled:cursor-not-allowed`}><X size={20} aria-hidden="true" /></button>

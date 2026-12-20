@@ -10,10 +10,12 @@ export type InputProps = Field<string> & {
   placeholder?: string; readOnly?: boolean; autoComplete?: string; inputRef?: Ref<HTMLInputElement>
   // Decorative leading line icon; the label stays the accessible name.
   icon?: LucideIcon; spellCheck?: boolean; autoCapitalize?: 'off' | 'none' | 'sentences'
+  // S4: initial focus inside an Overlay (rendered as data-autofocus) and a length limit.
+  autoFocus?: boolean; maxLength?: number
 }
 
 export function Input({ id, label, value, onChange, onBlur, hint, error, disabled, required,
-  loading, type = 'text', placeholder, readOnly, autoComplete, inputRef, icon: Icon, spellCheck, autoCapitalize }: InputProps) {
+  loading, type = 'text', placeholder, readOnly, autoComplete, inputRef, icon: Icon, spellCheck, autoCapitalize, autoFocus, maxLength }: InputProps) {
   const [visible, setVisible] = useState(false)
   const locked = disabled || loading
   return <div className="min-w-0 space-y-2">
@@ -21,7 +23,8 @@ export function Input({ id, label, value, onChange, onBlur, hint, error, disable
     <div className="relative">
       {Icon && <Icon size={20} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />}
       <input ref={inputRef} id={id} value={value} onChange={event => onChange(event.target.value)} onBlur={onBlur}
-        type={type === 'password' && visible ? 'text' : type} placeholder={placeholder}
+        type={type === 'password' && visible ? 'text' : type} placeholder={placeholder} maxLength={maxLength}
+        data-autofocus={autoFocus || undefined}
         readOnly={readOnly} autoComplete={autoComplete} disabled={locked} required={required}
         // A revealed password must never be spellchecked, autocorrected or capitalized.
         spellCheck={type === 'password' ? false : spellCheck} autoCapitalize={type === 'password' ? 'none' : autoCapitalize}

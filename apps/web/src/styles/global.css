@@ -101,6 +101,33 @@
     padding-bottom: calc(var(--space-card) + env(safe-area-inset-bottom)); animation-name: sheet-in; }
   .overlay-demo::backdrop { background: var(--overlay); }
 }
+/* 04D employee workspace: one right-side panel (Master Karyawan and Monitoring). lg (Detail) is
+   full height with a 14 px inset; md (Tambah/Ubah) fits its content up to that height, centred.
+   The dialog scrolls with header and footer pinned; ≤ 760 px it becomes a full-screen sheet. */
+.overlay-panel { --panel-pad: clamp(20px, 1.9vw, 30px); position: fixed; inset: 14px 14px 14px auto; margin: 0;
+  width: min(clamp(752px, 59vw, 910px), calc(100vw - 28px)); max-width: none; height: calc(100dvh - 28px); max-height: none;
+  overflow: auto; scroll-padding-block: 85px; border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: 0 18px 60px rgb(15 23 42 / 18%); animation-name: panel-in; }
+.overlay-panel::backdrop { background: rgb(18 25 38 / 34%); }
+.overlay-panel[open] { display: flex; flex-direction: column; }
+.overlay-panel > * { flex-shrink: 0; }
+.overlay-panel-md { width: min(765px, calc(100vw - 28px)); height: fit-content; max-height: calc(100dvh - 28px); margin-block: auto; }
+.overlay-panel .overlay-head { min-height: 0; padding: 10px var(--panel-pad); }
+.overlay-panel .overlay-head h2 { letter-spacing: -.025em; }
+.overlay-panel .overlay-body { min-width: 0; padding: var(--panel-pad); }
+.overlay-panel .overlay-foot { margin-top: auto; gap: 10px; padding: 16px var(--panel-pad); box-shadow: 0 -4px 15px rgb(15 23 42 / 2%); }
+@media (min-width: 761px) and (max-height: 820px) {
+  .overlay-panel { --panel-pad: 20px; }
+  .overlay-panel .overlay-head { padding-block: 6px; }
+  .overlay-panel .overlay-foot { padding-block: 12px; }
+}
+@media (max-width: 760px) {
+  .overlay-panel, .overlay-panel-md { --panel-pad: 17px; inset: 0; width: 100%; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
+  .overlay-panel .overlay-head { padding-block: 6px; }
+  .overlay-panel .overlay-head h2 { font-size: 1.0625rem; }
+  .overlay-panel .overlay-foot { padding: 12px var(--panel-pad) calc(12px + env(safe-area-inset-bottom)); }
+}
+@keyframes panel-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 @keyframes overlay-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes drawer-in { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }

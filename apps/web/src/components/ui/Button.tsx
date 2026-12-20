@@ -10,6 +10,8 @@ export type ButtonProps = {
   // S2: initial focus inside an Overlay (rendered as data-autofocus) and a linked description,
   // e.g. the visible reason why a confirm button is disabled.
   autoFocus?: boolean; describedBy?: string
+  // S4: a submit button outside its form (Overlay footer) names the form by id.
+  form?: string
 }
 
 const variants = {
@@ -22,9 +24,9 @@ const variants = {
 const sizes = { sm: 'px-3 text-small', md: 'px-4 text-small', lg: 'px-6 text-body' }
 
 export function Button({ children, variant = 'primary', size = 'md', type = 'button',
-  icon: Icon, ariaLabel, disabled, loading, onClick, fullWidth, iconPosition = 'start', autoFocus, describedBy }: ButtonProps) {
+  icon: Icon, ariaLabel, disabled, loading, onClick, fullWidth, iconPosition = 'start', autoFocus, describedBy, form }: ButtonProps) {
   const icon = Icon && <Icon aria-hidden="true" size={18} />
-  return <button type={type} aria-label={ariaLabel} aria-busy={loading || undefined} aria-describedby={describedBy}
+  return <button type={type} form={form} aria-label={ariaLabel} aria-busy={loading || undefined} aria-describedby={describedBy}
     data-autofocus={autoFocus || undefined} disabled={disabled || loading} onClick={onClick}
     className={`relative inline-flex min-h-control items-center justify-center gap-2 rounded-button py-2 font-semibold disabled:cursor-not-allowed ${disabled ? 'bg-disabled text-secondary' : variants[variant]} ${sizes[size]} ${fullWidth ? 'w-full' : ''}`}>
     {loading && <LoaderCircle aria-hidden="true" size={18} className="absolute" />}
