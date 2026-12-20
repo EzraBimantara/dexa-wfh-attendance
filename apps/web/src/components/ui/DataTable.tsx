@@ -5,6 +5,8 @@ export type DataTableColumn<T> = {
   key: string; header: ReactNode; cell: (row: T) => ReactNode
   // Optional classes for the header and body cells of this column.
   className?: string
+  // Sort state of a sortable column (aria-sort on its header).
+  ariaSort?: 'ascending' | 'descending' | 'none'
 }
 
 export type DataTableProps<T> = {
@@ -21,7 +23,7 @@ export function DataTable<T>({ caption, columns, rows, rowKey, loading, busy, sk
   return <table className={className} aria-busy={pending || busy || undefined}>
     <caption className="sr-only">{caption}</caption>
     <thead>
-      <tr>{columns.map(column => <th key={column.key} scope="col" className={column.className}>{column.header}</th>)}</tr>
+      <tr>{columns.map(column => <th key={column.key} scope="col" aria-sort={column.ariaSort} className={column.className}>{column.header}</th>)}</tr>
     </thead>
     <tbody>
       {pending

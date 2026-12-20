@@ -6,6 +6,9 @@ import type {
 } from './attendance'
 
 export interface MonitoringScope { date: LocalDate; divisionId?: string }
+// S3B draft extension: summary without date uses the server's current WIB date and echoes it
+// in DashboardSummary.date, so HRD never derives "today" from the device clock.
+export type MonitoringSummaryQuery = Omit<MonitoringScope, 'date'> & { date?: LocalDate }
 export interface MonitoringFilter
   extends MonitoringScope, ListQuery<'name' | 'nik' | 'checkedInAt'> {
   status?: AttendanceStatus
@@ -36,6 +39,8 @@ export interface DashboardSummary extends MonitoringScope {
   closedWithoutRecord: number
   punctualityPct: number | null
   trend: readonly TrendPoint[]
+  // S3B draft extension: first date with monitoring data (lower bound of the date picker).
+  availableFrom?: LocalDate
 }
 export interface EmployeeAttendanceSummary {
   employeeId: string

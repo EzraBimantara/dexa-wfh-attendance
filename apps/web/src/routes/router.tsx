@@ -22,11 +22,13 @@ const EmployeeDashboardPage = lazy(() => import('../features/employee-dashboard/
 const EmployeeHistoryPage = lazy(() => import('../features/employee-history/EmployeeHistoryPage')
   .then(module => ({ default: module.EmployeeHistoryPage })))
 const ProfilePage = lazy(() => import('../features/profile/ProfilePage').then(module => ({ default: module.ProfilePage })))
-// S2–S3A pages replace their placeholders; S3B–S4 pages stay placeholders.
+const MonitoringPage = lazy(() => import('../features/monitoring/MonitoringPage').then(module => ({ default: module.MonitoringPage })))
+// S2–S3B pages replace their placeholders; S4 pages stay placeholders.
 const pages: Record<string, ReturnType<typeof lazy>> = {
   '/employee/dashboard': EmployeeDashboardPage,
   '/employee/history': EmployeeHistoryPage,
   '/employee/profile': ProfilePage,
+  '/admin/monitoring': MonitoringPage,
 }
 const pageFallback = <div aria-busy="true" aria-label="Memuat halaman"><Skeleton variant="line" count={2} /><div className="mt-6"><Skeleton variant="card" /></div></div>
 

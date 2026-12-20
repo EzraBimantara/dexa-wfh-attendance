@@ -14,6 +14,11 @@ export function csvCell(value: string | number): string {
   return `"${safe.replace(/"/g, '""')}"`
 }
 
+// One CSV document: BOM, a header row and the data rows, every cell through csvCell.
+export function csvDocument(header: readonly string[], rows: readonly (readonly (string | number)[])[]): string {
+  return `\uFEFF${[header, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n')}\r\n`
+}
+
 export function historyCsv(days: readonly AttendanceDay[]): string {
   const rows = days.map(day => {
     const record = day.kind === 'RECORDED' ? day.record : null
@@ -25,7 +30,7 @@ export function historyCsv(days: readonly AttendanceDay[]): string {
       record ? record.lateMinutes : '',
     ]
   })
-  return `\uFEFF${[HEADER, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n')}\r\n`
+  return csvDocument(HEADER, rows)
 }
 
 export function csvFileName(nik: string, month: Month): string {
