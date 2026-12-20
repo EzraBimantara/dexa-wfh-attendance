@@ -209,3 +209,78 @@ export function actionFor(state: AttendanceState | undefined, status?: ClockStat
   if (state.canSubmit) return { kind: 'start', label: 'Absen sekarang', icon: 'camera' }
   return { kind: 'none', label: closedLabels[state.state], icon: 'lock' }
 }
+
+// ── S4.1 · white ClockCard (mockup 06) ─────────────────────────────────────────────────────
+// Pure texts for the outlined pill, the contextual main figure and the proportional rail.
+// They read the same live AttendanceState; nothing here decides whether someone may submit.
+
+export interface ClockPill { text: string; tone: BadgeTone | 'pending'; pulse: boolean }
+
+// 06 pill: what is true now, without the countdown (the main figure carries it).
+export function pillFor(state: AttendanceState | undefined, status?: ClockStatus): ClockPill {
+  if (status?.error) return { text: 'Belum tersinkron', tone: 'neutral', pulse: false }
+  if (!state) return { text: 'Sinkronisasi', tone: 'neutral', pulse: true }
+  switch (state.state) {
+    case 'BELUM_DIBUKA': return { text: 'Belum dibuka', tone: 'neutral', pulse: true }
+    case 'TEPAT_WAKTU': return { text: 'Belum absen', tone: 'pending', pulse: true }
+    case 'TERLAMBAT': return { text: 'Belum absen · Terlambat', tone: 'late', pulse: true }
+    case 'DITUTUP': return { text: 'Ditutup', tone: 'neutral', pulse: false }
+    case 'LIBUR': return { text: 'Hari libur', tone: 'neutral', pulse: false }
+    case 'SUDAH_ABSEN': return state.record.status === 'HADIR'
+      ? { text: 'Sudah absen · Tepat waktu', tone: 'done', pulse: false }
+      : { text: 'Sudah absen · Terlambat', tone: 'late', pulse: false }
+  }
+}
+
+export interface ClockFigure { value: string; note: string; dateTime?: string }
+
+// The contextual main figure: time left before the cutoff, minutes late, the recorded check-in
+// time, or why there is nothing to do. Minutes round up like 06 ("1 menit" in the last minute).
+export function figureFor(state: AttendanceState | undefined, nowMs: number | null, status?: ClockStatus): ClockFigure {
+  if (status?.error || !state) return { value: '—', note: status?.error ? 'Status absensi belum tersedia' : 'Menunggu waktu server…' }
+  const now = nowMs ?? instantMs(state.serverNow)
+  switch (state.state) {
+    case 'TEPAT_WAKTU': {
+      const minutes = Math.max(1, Math.ceil((instantMs(state.cutoffAt) - wholeSecond(now)) / 60000))
+      return { value: `${minutes} menit`, note: `lagi sebelum batas ${scheduleTexts.cutoff}` }
+    }
+    case 'TERLAMBAT': return { value: `${state.lateMinutes} menit`, note: `lewat dari batas ${scheduleTexts.cutoff}` }
+    case 'SUDAH_ABSEN': return {
+      value: formatWibTime(state.record.checkedInAt, { seconds: false }), dateTime: state.record.checkedInAt,
+      note: state.record.status === 'HADIR' ? 'Masuk tepat waktu' : lateLabel(state.record.lateMinutes),
+    }
+    case 'DITUTUP': return { value: 'Ditutup', note: `absensi ditutup pukul ${scheduleTexts.closes} WIB` }
+    case 'BELUM_DIBUKA': return { value: `Dibuka ${scheduleTexts.opens}`, note: `dalam ${formatCountdown(instantMs(state.opensAt) - wholeSecond(now))}` }
+    case 'LIBUR': return { value: 'Hari libur', note: 'tidak ada jadwal absensi hari ini' }
+  }
+}
+
+export interface RailProgress {
+  fraction: number  // now between opens (0) and closes (1)
+  cutoff: number    // position of the cutoff on the same scale
+  closed: boolean   // outside opening hours or LIBUR: no "now" marker
+}
+
+// 06 rail: proportional from opens to closes. The fill never runs past the on-time window, so
+// the rail is never shown full after closing time.
+export function railProgress(state: StateName | undefined, nowMs: number): RailProgress {
+  const now = wibParts(new Date(nowMs).toISOString()).seconds
+  const span = CLOSE - OPEN
+  return {
+    fraction: clamp01((now - OPEN) / span),
+    cutoff: (CUTOFF - OPEN) / span,
+    closed: state === 'LIBUR' || now < OPEN || now >= CLOSE,
+  }
+}
+
+export const railPoints = [
+  { key: 'open', time: scheduleTexts.opens, label: 'Buka' },
+  { key: 'cutoff', time: scheduleTexts.cutoff, label: 'Batas' },
+  { key: 'close', time: scheduleTexts.closes, label: 'Tutup' },
+] as const
+
+export function railLabel(state: StateName | undefined, nowMs: number): string {
+  const progress = railProgress(state, nowMs)
+  const now = progress.closed ? '' : `Sekarang ${formatWibTime(nowMs, { seconds: false })} WIB. `
+  return `${now}Absensi dibuka ${scheduleTexts.opens}, batas tepat waktu ${scheduleTexts.cutoff}, ditutup ${scheduleTexts.closes} WIB.`
+}

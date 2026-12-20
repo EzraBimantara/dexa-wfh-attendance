@@ -17,22 +17,22 @@
 /* ---- ArrivalChart card. */
 .arrival-chart { container-type: inline-size; container-name: arrival-chart; display: flex; flex-direction: column; min-width: 0;
   font-variant-numeric: tabular-nums; }
-.arrival-plot { position: relative; isolation: isolate; display: grid; flex: 1 0 auto; min-height: 152px; margin: 42px 0 52px 49px; }
+.arrival-plot { position: relative; isolation: isolate; display: grid; flex: 1 0 auto; min-height: 120px; margin: 34px 0 40px 44px; }
 
 /* Gridlines (--grid) and the dashed 08.00 reference (--chart-reference); labels sit in the gutter. */
 .arrival-gridline { position: absolute; left: 0; right: 0; height: 1px; background: var(--grid); pointer-events: none; }
-.arrival-gridline > span { position: absolute; top: 0; left: -49px; transform: translateY(-50%); white-space: nowrap;
+.arrival-gridline > span { position: absolute; top: 0; left: -44px; transform: translateY(-50%); white-space: nowrap;
   font-size: var(--font-caption); line-height: var(--leading-caption); font-weight: 500; color: var(--muted); }
 .arrival-gridline[data-reference] { z-index: 2; height: 0; background: none; border-top: 1px dashed var(--chart-reference); }
 .arrival-gridline[data-reference] > span { font-weight: 700; color: var(--text); }
 
 /* One column per day; the whole column (and its day label) is the hover/tap target. */
 .arrival-column { position: relative; display: block; min-width: 0; padding: 0; border-radius: var(--radius-sm); background: none; color: inherit; }
-.arrival-bar { position: absolute; bottom: 0; left: 50%; width: min(66%, 43px); height: var(--h); min-height: 2px;
-  transform: translateX(-50%); border-radius: 80px 80px 0 0; pointer-events: none; }
+.arrival-bar { position: absolute; bottom: 0; left: 50%; width: min(74%, 42px); height: var(--h); min-height: 2px;
+  transform: translateX(-50%); border-radius: 12px 12px 5px 5px; pointer-events: none; }
 /* No record: no bar, only a short neutral marker in the status-dot colour the calendar uses for
    Belum absen / Tidak ada catatan (04D: a #CBD5E1 stub; today's crimson stub is not ported). */
-.arrival-empty { position: absolute; bottom: 0; left: 50%; width: 14px; height: 3px; transform: translateX(-50%);
+.arrival-empty { position: absolute; bottom: 0; left: 50%; width: 12px; height: 3px; transform: translateX(-50%);
   border-radius: 4px; background: var(--tanpa-catatan-dot); pointer-events: none; }
 
 /* Dark pill: hidden until hover, focus or tap; first columns anchor left, last ones right. */
@@ -48,17 +48,16 @@
 .arrival-column[data-active]:is([data-align='start'], [data-align='end']) .arrival-pill { transform: translateY(0); }
 
 /* X labels: short weekday over the day number; today in bold. */
+/* 06 keeps only the day number under each bar; the weekday stays in the accessible name. */
 .arrival-day { position: absolute; top: calc(100% + 8px); left: 0; width: 100%; text-align: center;
-  font-size: var(--font-caption); line-height: var(--leading-caption); font-weight: 500; color: var(--secondary); }
-.arrival-day > span { display: block; line-height: 1.3; font-weight: 400; }
+  font-size: 0; line-height: 0; font-weight: 500; color: var(--secondary); }
+.arrival-day > span { display: block; font-size: .7rem; line-height: 1.3; font-weight: 500; }
 .arrival-column[data-today] .arrival-day, .arrival-column[data-today] .arrival-day > span { font-weight: 700; color: var(--text); }
 .arrival-day-skeleton { width: 24px; height: 10px; margin: 4px auto 0; border-radius: 4px; background: var(--surface-hover); }
 
 /* Loading, empty and error keep the plot's footprint (42 + 152 + 52 px). */
 .arrival-state { display: flex; flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center;
-  min-height: 246px; padding-block: 16px; text-align: center; }
-/* Without the date range line (error before any data) add its 4 + 21 px so the card keeps its height. */
-.arrival-chart > h3 + .arrival-state { min-height: 271px; }
+  min-height: 194px; padding-block: 16px; text-align: center; }
 
 /* Forced colours would erase the bar fills; keep them (the hidden table carries the same data). */
 @media (forced-colors: active) {
@@ -66,8 +65,74 @@
 }
 
 /* 04D narrows the time gutter and the pill padding on small cards (≤ 550 px screens). */
-@container arrival-chart (max-width: 26.25rem) {
-  .arrival-plot { margin-left: 43px; }
-  .arrival-gridline > span { left: -43px; }
+@container arrival-chart (max-width: 16rem) {
+  .arrival-plot { margin-left: 39px; }
+  .arrival-gridline > span { left: -39px; }
   .arrival-pill { padding-inline: 7px; }
+}
+
+/* ---- 06 headings, mean and key of the chart card. */
+.arrival-chart__title, .month-card__label { font-size: var(--font-small); font-weight: 600; line-height: 1.35; color: var(--secondary); letter-spacing: 0; }
+.arrival-chart__dates { margin-top: 5px; font-size: var(--font-small); color: var(--muted); }
+.arrival-mean { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding-top: 12px; }
+.arrival-mean b { font-size: clamp(1.65rem, 1.9vw, 2.05rem); font-weight: 750; line-height: 1.15; letter-spacing: -.035em; color: var(--text); }
+.arrival-mean span { font-size: var(--font-small); color: var(--secondary); }
+.arrival-key { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: auto; padding-top: 12px;
+  border-top: 1px solid var(--border); font-size: .8125rem; color: var(--secondary); }
+.arrival-key span { display: inline-flex; align-items: center; gap: 7px; }
+.arrival-key span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--chart-arrival-normal); }
+.arrival-key span[data-key='late']::before { background: var(--chart-arrival-late); }
+.arrival-chart .arrival-plot { flex: 0 0 auto; }
+
+/* ---- Month cards (06 .statcard): label, big figure, note, and a footer pinned to the bottom. */
+.month-card { display: flex; flex-direction: column; min-width: 0; font-variant-numeric: tabular-nums; }
+.month-card__value { margin-top: 6px; font-size: clamp(1.65rem, 1.9vw, 2.05rem); font-weight: 750; line-height: 1.15; letter-spacing: -.035em; color: var(--text); }
+.month-card__value span { font-size: .62em; font-weight: 650; letter-spacing: -.01em; }
+.month-card__note { margin-top: 2px; font-size: .8125rem; color: var(--muted); }
+.month-card__foot { margin-top: auto; padding-top: 18px; }
+.month-card__meta { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: .8125rem; color: var(--secondary); }
+.month-card__skeleton { display: grid; gap: 18px; margin-top: 12px; }
+.month-card__issue { display: flex; flex: 1; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; padding-top: 12px; }
+.month-card__issue p { display: flex; gap: 8px; font-size: var(--font-small); color: var(--secondary); }
+.month-card__issue svg { flex: none; margin-top: 1px; }
+.month-split { display: flex; gap: 2px; height: 8px; overflow: hidden; border-radius: 99px; background: var(--surface-hover); }
+.month-split i { min-width: 6px; flex-basis: 0; }
+.month-split [data-part='good'], .month-split-key [data-part='good'] { background: var(--chart-present); }
+.month-split [data-part='late'], .month-split-key [data-part='late'] { background: var(--chart-late); }
+.month-split-key { display: flex; flex-direction: column; gap: 8px; margin: 13px 0 0; padding: 0; list-style: none; font-size: .8125rem; color: var(--slate-700); }
+.month-split-key li { display: flex; align-items: center; gap: 8px; }
+.month-split-key u { flex: none; width: 8px; height: 8px; border-radius: 2px; }
+.month-split-key [data-part='missing'] { border: 1.5px solid var(--muted); }
+.month-split-key span { flex: 1 1 auto; }
+.late-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: .8125rem; }
+.late-list li { display: flex; align-items: center; gap: 8px; }
+.late-list__day { flex: 0 0 46px; color: var(--secondary); white-space: nowrap; }
+.late-list__track { flex: 1 1 auto; height: 7px; overflow: hidden; border-radius: 99px; background: var(--surface-hover); }
+.late-list__track i { display: block; height: 100%; border-radius: inherit; background: var(--chart-late); }
+.late-list b { flex: 0 0 48px; text-align: right; }
+.late-list .late-list__more { color: var(--muted); }
+.late-list__empty { font-size: .8125rem; line-height: 1.5; color: var(--secondary); }
+@media (forced-colors: active) {
+  .month-split i, .month-split-key u, .late-list__track i { forced-color-adjust: none; }
+}
+
+/* ---- Riwayat absensi terbaru (06 #records). */
+.recent-records { container-type: inline-size; margin-top: var(--space-cards); padding-bottom: 8px; }
+.recent-records__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: var(--space-card) var(--space-card) 12px; }
+.recent-records__all { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-small); font-weight: 600; color: var(--slate-700); border-radius: 6px; }
+.recent-records__all:hover { text-decoration: underline; text-underline-offset: 3px; }
+.recent-records__state { padding: 8px var(--space-card) var(--space-card); }
+.recent-records__scroll { overflow-x: auto; }
+.recent-table { width: 100%; border-collapse: collapse; font-size: var(--font-small); font-variant-numeric: tabular-nums; }
+.recent-table th { padding: 10px 12px; background: var(--page); color: var(--secondary); font-size: .8125rem; font-weight: 600; text-align: left; white-space: nowrap; }
+.recent-table td { padding: 12px; border-top: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+.recent-table :is(th, td):first-child { padding-left: var(--space-card); }
+.recent-table :is(th, td):last-child { padding-right: var(--space-card); }
+.recent-inline { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.recent-inline svg { flex: none; color: var(--muted); }
+.recent-detail { display: inline-flex; min-height: 36px; align-items: center; gap: 6px; padding: 0 4px; border-radius: 6px; font-weight: 600; color: var(--slate-700); }
+.recent-detail:hover { text-decoration: underline; text-underline-offset: 3px; }
+@container (max-width: 40rem) {
+  .recent-table__place { display: none; }
+  .recent-table :is(th, td) { padding-inline: 8px; }
 }

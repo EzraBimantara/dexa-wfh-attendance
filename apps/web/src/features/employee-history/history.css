@@ -128,3 +128,9 @@
   .history-table td:nth-child(4) > span { font-size: .75rem; }
   .history-tools__field { padding-inline: 6px; }
 }
+
+/* S4.1 · custom month picker (period button) and filter Dropdowns. */
+.month-switch__select.dropdown-trigger { min-height: 36px; height: 36px; padding: 0 8px; gap: 7px; color: var(--text);
+  font-size: .9375rem; font-weight: 650; }
+.month-switch__select.dropdown-trigger .dropdown-value { overflow: visible; }
+.history-tools__field.dropdown-trigger { min-width: 150px; color: var(--text); }

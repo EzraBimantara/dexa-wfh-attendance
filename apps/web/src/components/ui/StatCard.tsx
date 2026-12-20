@@ -20,8 +20,8 @@ export function StatCard({ label, value, unit, note, icon: Icon, variant = 'defa
   const empty = value === null
   return <div aria-busy={loading || undefined}
     className={`flex w-full min-w-0 flex-col justify-center rounded-stat p-stat shadow-card [container-type:inline-size] ${brand ? 'bg-brand text-on-brand' : 'bg-surface text-primary'}`}>
-    <p className={`flex flex-wrap items-center gap-x-2 gap-y-1.5 text-small font-semibold sm:text-body sm:font-semibold [@container(max-width:10rem)]:flex-col [@container(max-width:10rem)]:items-start ${brand ? 'text-on-brand' : 'text-secondary'}`}>
-      <Icon aria-hidden="true" strokeWidth={1.8} className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
+    <p className={`flex flex-wrap items-center gap-x-2 gap-y-1.5 text-small font-semibold [@container(max-width:10rem)]:flex-col [@container(max-width:10rem)]:items-start ${brand ? 'text-on-brand' : 'text-primary'}`}>
+      <Icon aria-hidden="true" strokeWidth={1.8} className={`h-[18px] w-[18px] shrink-0 ${brand ? "" : "text-secondary"}`} />
       <span className="min-w-0">{label}</span>
     </p>
     {loading ? <>
@@ -39,7 +39,7 @@ export function StatCard({ label, value, unit, note, icon: Icon, variant = 'defa
         </span>
         {unit && !empty && <span className={`text-small ${brand ? 'text-on-brand' : 'text-muted'}`}>{unit}</span>}
       </p>
-      {note && <p className={`mt-1 text-small ${brand ? 'font-semibold text-on-brand' : 'text-muted'}`}>{note}</p>}
+      {note && <p className={`mt-1 text-[.8125rem] ${brand ? 'font-semibold text-on-brand' : 'text-muted'}`}>{note}</p>}
     </>}
   </div>
 }

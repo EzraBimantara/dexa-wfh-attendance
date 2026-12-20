@@ -275,3 +275,7 @@
   .employee-switch { padding: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .employee-notice { animation: none; } }
+
+/* S4.1 · custom Dropdown triggers in the toolbar, summary and history filters. */
+.employee-control.dropdown-trigger { color: var(--text); text-align: left; }
+.employee-logs .employee-control.dropdown-trigger { width: 172px; }

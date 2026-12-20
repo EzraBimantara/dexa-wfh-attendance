@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
-  ArrowDownUp, Building2, ChevronDown, Eye, Pencil, RefreshCw, RotateCcw, Search, Trash2, UserRoundPlus,
+  ArrowDownUp, Building2, Eye, Pencil, RefreshCw, RotateCcw, Search, Trash2, UserRoundPlus,
 } from 'lucide-react'
 import dekaRest from '../../assets/mascot/deka-rest.webp'
 import { PageHeader } from '../../components/layout/PageHeader'
@@ -10,6 +10,7 @@ import { Badge } from '../../components/ui/Badge'
 import { divisionIcons } from '../../components/ui/division-icons'
 import { Button } from '../../components/ui/Button'
 import { DataTable } from '../../components/ui/DataTable'
+import { Dropdown } from '../../components/ui/Dropdown'
 import type { DataTableColumn } from '../../components/ui/DataTable'
 import { Overlay } from '../../components/ui/Overlay'
 import { Pagination } from '../../components/ui/Pagination'
@@ -156,26 +157,12 @@ export function EmployeesPage() {
             <input type="search" value={draft} maxLength={SEARCH_MAX_LENGTH} placeholder="Cari nama, NIK, atau email"
               aria-label="Cari nama, NIK, atau email" onChange={event => setDraft(event.target.value)} />
           </label>
-          <label className="employee-control employee-search__team">
-            <Building2 aria-hidden="true" />
-            <span className="sr-only">Divisi</span>
-            <select value={divisionId ?? ''} disabled={divisions.isPending} onChange={event => update({ division: event.target.value || null, page: null })}>
-              <option value="">Semua divisi</option>
-              {divisions.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-            <ChevronDown aria-hidden="true" />
-          </label>
-          <label className="employee-control employee-search__order">
-            <ArrowDownUp aria-hidden="true" />
-            <span className="sr-only">Urutkan karyawan</span>
-            <select value={params.sort} onChange={event => {
-              const value = sortOptions.find(option => option.value === event.target.value)?.value ?? 'terbaru'
-              update({ sort: value === 'terbaru' ? null : value, page: null })
-            }}>
-              {sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
-            <ChevronDown aria-hidden="true" />
-          </label>
+          <Dropdown className="employee-control employee-search__team" label="Filter divisi" icon={Building2}
+            value={divisionId ?? ''} disabled={divisions.isPending} busy={divisions.isPending}
+            options={[{ value: '', label: 'Semua divisi' }, ...(divisions.data ?? []).map(item => ({ value: item.id, label: item.name }))]}
+            onChange={value => update({ division: value || null, page: null })} />
+          <Dropdown className="employee-control employee-search__order" label="Urutkan karyawan" icon={ArrowDownUp}
+            value={params.sort} options={sortOptions} onChange={value => update({ sort: value === 'terbaru' ? null : value, page: null })} />
           <button type="button" className="employee-control employee-search__reset" onClick={reset} disabled={!filtered}
             aria-label="Reset filter karyawan" title="Reset filter karyawan"><RotateCcw aria-hidden="true" /></button>
         </div>

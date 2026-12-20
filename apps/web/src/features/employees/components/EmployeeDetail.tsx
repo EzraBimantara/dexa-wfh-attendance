@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
-  Building2, CalendarCheck, CalendarDays, CalendarX2, ChevronDown, CircleCheck, Clock3, ClockAlert, Copy, Download,
+  Building2, CalendarCheck, CalendarDays, CalendarX2, CircleCheck, Clock3, ClockAlert, Copy, Download,
   Hourglass, ListFilter, LoaderCircle, MapPin, RefreshCw, UserRound,
 } from 'lucide-react'
 import { Avatar } from '../../../components/ui/Avatar'
@@ -10,6 +10,7 @@ import { Badge } from '../../../components/ui/Badge'
 import type { BadgeIntent } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { DataTable } from '../../../components/ui/DataTable'
+import { Dropdown } from '../../../components/ui/Dropdown'
 import type { DataTableColumn } from '../../../components/ui/DataTable'
 import { Pagination } from '../../../components/ui/Pagination'
 import { Skeleton } from '../../../components/ui/Skeleton'
@@ -208,15 +209,10 @@ export function EmployeeDetail({ employee, loading, missing, error, onRetry }: E
     <section className="employee-summary" aria-labelledby="employee-summary-title" aria-busy={summary.isFetching || undefined}>
       <div className="employee-section-line">
         <h3 id="employee-summary-title">Ringkasan absensi</h3>
-        <label className="employee-control">
-          <CalendarDays aria-hidden="true" />
-          <span className="sr-only">Bulan ringkasan dan riwayat</span>
-          <select value={month ?? ''} disabled={!month} onChange={event => { setPicked(event.target.value); setPage(1) }}>
-            {months.map(value => <option key={value} value={value}>{formatMonth(value)}</option>)}
-            {!month && <option value="">{monthError ? 'Bulan belum dimuat' : 'Memuat bulan…'}</option>}
-          </select>
-          <ChevronDown aria-hidden="true" />
-        </label>
+        <Dropdown className="employee-control" label="Bulan ringkasan dan riwayat" icon={CalendarDays} align="end"
+          value={month ?? ''} disabled={!month} placeholder={monthError ? 'Bulan belum dimuat' : 'Memuat bulan…'}
+          options={months.map(value => ({ value: value as string, label: formatMonth(value) }))}
+          onChange={value => { setPicked(value); setPage(1) }} />
       </div>
       <dl className="employee-summary__cells">
         {cells.map(([label, value]) => <div key={label}>
@@ -240,18 +236,9 @@ export function EmployeeDetail({ employee, loading, missing, error, onRetry }: E
             disabled={!logs?.totalItems || exporting} aria-busy={exporting || undefined}>
             {exporting ? <LoaderCircle aria-hidden="true" /> : <Download aria-hidden="true" />}Ekspor CSV
           </button>
-          <label className="employee-control">
-            <ListFilter aria-hidden="true" />
-            <span className="sr-only">Filter status riwayat</span>
-            <select value={status} onChange={event => {
-              setStatus(statusOptions.find(option => option.value === event.target.value)?.value ?? '')
-              setPage(1)
-            }}>
-              <option value="">Semua status</option>
-              {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
-            <ChevronDown aria-hidden="true" />
-          </label>
+          <Dropdown className="employee-control" label="Filter status riwayat" icon={ListFilter} align="end"
+            value={status} options={[{ value: '' as typeof status, label: 'Semua status' }, ...statusOptions]}
+            onChange={value => { setStatus(value); setPage(1) }} />
         </div>
       </div>
       {exportError && <p role="alert" className="employee-inline-alert">{exportError}</p>}

@@ -42,9 +42,9 @@ const WRONG_PASSWORD = 'BukanSandi!2026'
 const TOGGLE_SAMPLE = '  contoh sandi 123  '
 const SECRETS = [E.password, H.password, WRONG_PASSWORD, TOGGLE_SAMPLE.trim()]
 const redact = value => SECRETS.reduce((text, secret) => text.split(secret).join('[redacted]'), String(value))
-const GENERIC_ERROR = 'Email atau kata sandi tidak sesuai, atau akun tidak tersedia.'
-const NETWORK_ERROR = 'Tidak dapat masuk karena gangguan koneksi. Silakan coba lagi.'
-const SIGNED_OUT = 'Anda telah keluar dari akun.'
+const GENERIC_ERROR = 'Email atau kata sandi salah. Periksa huruf besar dan kecil, lalu coba lagi. Jika masih gagal, hubungi Admin HRD.'
+const NETWORK_ERROR = 'Server absensi tidak dapat dihubungi. Periksa koneksi Anda, lalu pilih Coba lagi.'
+const SIGNED_OUT = 'Anda sudah keluar.'
 const STORAGE_KEY = 'dexa.wfh.mock.v1'
 const DEMO_TEXT = ['Akun Karyawan', 'Akun HRD', 'Mode demo', 'akun demo']
 const SCENARIOS = {
@@ -396,7 +396,7 @@ async function devChecks() {
     await load('/')
     await until(`${LOGIN_READY} && document.title === 'Masuk · Dexa WFH'`, { label: '"/" ends on /login with title "Masuk · Dexa WFH"' })
     const s = await ev(`({ path: location.pathname, heading: txt($('h1#login-heading')), title: document.title })`)
-    ensure(s.heading === 'Selamat datang', `h1#login-heading is "${s.heading}"`)
+    ensure(s.heading === 'Masuk ke Absensi WFH', `h1#login-heading is "${s.heading}"`)
     return `/ -> ${s.path}, h1 "${s.heading}", title "${s.title}"`
   })
 
@@ -1187,7 +1187,7 @@ async function httpChecks() {
       await load(path)
       await until(`txt($('main h1')) === 'Layanan belum tersedia'`, { label: `explicit error screen at ${path}` })
       const s = await ev(`({ path: location.pathname, retry: !!visibleByText('button', 'Coba lagi'), form: !!$('form, #login-email, #login-password'),
-        welcome: document.documentElement.textContent.includes('Selamat datang'), shell: !!$('.app-shell'), user: user(),
+        welcome: document.documentElement.textContent.includes('Masuk ke Absensi WFH'), shell: !!$('.app-shell'), user: user(),
         demo: ${json(DEMO_TEXT)}.filter(text => document.documentElement.textContent.includes(text)), title: document.title, alert: txt($('main [role="alert"]')) })`)
       ensure(s.retry, `${path}: no "Coba lagi" button`)
       ensure(!s.form && !s.welcome, `${path}: login form shown`)

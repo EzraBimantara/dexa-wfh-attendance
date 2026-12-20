@@ -28,20 +28,40 @@
   .wordmark b { @apply font-extrabold italic text-brand-dark; }
 }
 
-/* Login · 04D: one white card on a plain canvas, Deka peeking over the top edge. */
+/* Login · 06: one white card on a plain canvas, Deka peeking over the top edge. The card keeps a
+   stable top edge when errors appear (it grows downwards) and the page scrolls on short screens. */
 .login-page { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; padding-inline: 16px; isolation: isolate; }
-.login-page::before, .login-page::after { content: ''; flex: 1 0 0px; min-height: 76px; }
-.login-page::after { min-height: 24px; }
+.login-page::before, .login-page::after { content: ''; }
+.login-page::before { flex: 0 0 clamp(76px, 16.5vh, 160px); }
+.login-page::after { flex: 1 0 24px; }
 /* The SVG root already carries opacity .07; only the radial mask is added here. */
 .login-botanical { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;
   -webkit-mask-image: radial-gradient(ellipse 51% 65% at center, transparent 38%, #000 91%);
   mask-image: radial-gradient(ellipse 51% 65% at center, transparent 38%, #000 91%); }
 .login-card { position: relative; flex: none; width: 100%; text-align: center; animation: login-enter var(--duration-card) var(--ease-out) both; }
-.deka-peek { position: absolute; top: -56px; right: 24px; width: 120px; height: 64px; overflow: hidden; pointer-events: none; user-select: none; }
+.deka-peek { position: absolute; top: -57px; right: 24px; width: 116px; height: 64px; overflow: hidden; pointer-events: none; user-select: none; }
 .deka-peek img { display: block; width: 100%; height: auto; animation: deka-enter var(--duration-peek) var(--ease-out) both; }
-.login-card input, .login-card form button[type='submit'] { min-height: 50px; }
-.login-separator { display: flex; align-items: center; gap: 10px; }
-.login-separator::before, .login-separator::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.login-title { margin-top: 20px; font-size: var(--font-page); line-height: 1.25; font-weight: 800; letter-spacing: -.025em; text-wrap: balance; }
+.login-notice { margin-top: 12px; font-size: var(--font-small); font-weight: 500; color: var(--secondary); }
+.login-form { margin-top: 24px; text-align: left; }
+.login-card input { min-height: 50px; }
+.login-form[aria-busy='true'] input { cursor: progress; }
+.login-issue { margin-top: 12px; border-radius: 12px; background: var(--danger-bg); padding: 12px 14px;
+  font-size: var(--font-small); font-weight: 500; line-height: 1.5; color: var(--danger); }
+.login-retry { min-height: 44px; font-size: var(--font-small); font-weight: 650; color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+.login-submit { display: flex; align-items: center; justify-content: center; width: 100%; height: 50px; margin-top: 20px;
+  border-radius: 12px; background: var(--brand); color: var(--on-brand); font-size: var(--font-body); line-height: 24px; font-weight: 600; }
+.login-submit:not([aria-disabled='true']):hover { background: var(--brand-hover); }
+.login-submit:not([aria-disabled='true']):active { background: var(--brand-pressed); }
+.login-help { margin-top: 16px; text-align: center; text-wrap: balance; font-size: var(--font-small); font-weight: 500; color: var(--secondary); }
+.login-demo { margin-top: 32px; text-align: left; }
+.login-demo h2 { margin: 0 0 10px; font-size: var(--font-caption); line-height: 18px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .08em; }
+.login-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.login-roles button { min-height: 46px; padding: 7px 4px; border: 1px solid var(--input); border-radius: 12px; background: var(--surface);
+  color: var(--link); font-size: var(--font-small); line-height: 21px; font-weight: 600; overflow-wrap: anywhere; }
+.login-roles button:not([aria-disabled='true']):hover, .login-roles button[aria-busy='true'] { border-color: var(--secondary); background: var(--surface-hover); color: var(--text); }
+.login-card [aria-disabled='true'] { cursor: progress; }
 @keyframes login-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes deka-enter { from { transform: translateY(16px); } to { transform: translateY(0); } }
 
@@ -137,11 +157,61 @@
   .overlay-head { min-height: 56px; padding: 6px 16px; }
   .overlay-body { padding: 16px; }
   .overlay-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
-  .login-page::before { min-height: 60px; }
-  .login-page::after { min-height: 16px; }
+  .login-page::before { flex-basis: clamp(60px, 15.5vh, 128px); }
   .deka-peek { width: 88px; height: 49px; top: -43px; right: 16px; }
-  /* 04D mobile: tighter role buttons so both labels stay on one line at 320–390 px. */
-  .login-demo button { padding-inline: 6px; white-space: nowrap; }
-  .login-demo button > span { gap: 6px; }
+  .login-roles { gap: 8px; }
 }
-@media (max-width: 359.98px) { .login-demo button { font-size: var(--font-caption); } }
+@media (max-width: 359.98px) { .login-roles button { font-size: 13px; } }
+@media (max-width: 319.98px) { .login-roles { grid-template-columns: 1fr; } }
+
+/* S4.1 · custom Dropdown and DatePicker (06): trigger with chevron, white rounded panel with a
+   soft shadow, hover, check on the active option and disabled states. Panels are fixed and
+   rendered in the open dialog or <body>, so cards and tables never clip them. */
+.dropdown-trigger { position: relative; display: inline-flex; align-items: center; gap: 10px; min-width: 0; min-height: var(--space-control);
+  padding: 0 12px; border: 1px solid var(--badge-line); border-radius: 12px; background: var(--surface); color: var(--text);
+  font-size: var(--font-small); font-weight: 600; line-height: 1.4; text-align: left; cursor: pointer; }
+.dropdown-trigger[data-look='field'] { width: 100%; border-color: var(--input); font-size: var(--font-body); font-weight: 400; }
+.dropdown-trigger[data-look='plain'] { min-height: 40px; border-color: transparent; background: transparent; }
+.dropdown-trigger:enabled:hover { border-color: var(--secondary); }
+.dropdown-trigger[data-look='plain']:enabled:hover { border-color: transparent; background: var(--surface-hover); }
+.dropdown-trigger[aria-expanded='true'] { border-color: var(--text); }
+.dropdown-trigger[aria-invalid='true'] { border-color: var(--error); }
+.dropdown-trigger:disabled { cursor: not-allowed; background: var(--disabled); color: var(--secondary); }
+.dropdown-trigger[data-placeholder] .dropdown-value { color: var(--muted); }
+.dropdown-icon { flex: none; color: var(--secondary); }
+.dropdown-value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropdown-chevron { flex: none; color: var(--secondary); transition: transform var(--duration-fast) var(--ease-out); }
+.dropdown-trigger[aria-expanded='true'] .dropdown-chevron { transform: rotate(180deg); }
+.floating-panel { position: fixed; top: 0; left: 0; z-index: 70; margin: 0; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow-popover); overflow-y: auto; overscroll-behavior: contain;
+  animation: floating-in var(--duration-fast) var(--ease-out); font-variant-numeric: tabular-nums; }
+.dropdown-panel { min-width: 180px; padding: 6px; list-style: none; }
+.dropdown-panel [role='option'] { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border-radius: 8px;
+  font-size: var(--font-small); font-weight: 500; line-height: 1.4; cursor: pointer; user-select: none; }
+.dropdown-panel [role='option'][data-active] { background: var(--surface-hover); }
+.dropdown-panel [role='option'][aria-selected='true'] { font-weight: 650; }
+.dropdown-panel [role='option'][aria-disabled='true'] { color: var(--muted); cursor: not-allowed; }
+.dropdown-check { flex: none; color: var(--text); }
+.date-panel { width: 304px; padding: 12px; }
+.date-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.date-panel__title { font-size: .9375rem; font-weight: 700; }
+.date-panel__nav { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; color: var(--link); }
+.date-panel__nav:enabled:hover { background: var(--surface-hover); color: var(--text); }
+.date-panel__nav:disabled { color: var(--disabled); cursor: not-allowed; }
+.date-panel__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.date-panel__weekday { padding: 4px 0; text-align: center; font-size: var(--font-caption); font-weight: 600; color: var(--muted); }
+.date-panel__day { height: 36px; border-radius: 9px; font-size: var(--font-small); font-weight: 600; color: var(--text); }
+.date-panel__day:hover { background: var(--surface-hover); }
+.date-panel__day[aria-current='date'] { box-shadow: inset 0 0 0 1.5px var(--text); }
+.date-panel__day[aria-pressed='true'] { background: var(--text); color: var(--surface); }
+.date-panel__day[aria-disabled='true'] { background: none; color: var(--muted); opacity: .45; cursor: not-allowed; }
+.date-panel__day:focus-visible { outline-offset: 1px; }
+.date-panel__shortcuts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.date-panel__shortcuts button { flex: 1 1 auto; min-height: 36px; padding: 0 10px; border: 1px solid var(--badge-line); border-radius: 9px;
+  font-size: var(--font-caption); font-weight: 600; color: var(--link); }
+.date-panel__shortcuts button:enabled:hover { background: var(--surface-hover); color: var(--text); }
+.date-panel__shortcuts button[aria-pressed='true'] { border-color: var(--text); color: var(--text); }
+.date-panel__shortcuts button:disabled { color: var(--muted); opacity: .55; cursor: not-allowed; }
+@keyframes floating-in { from { opacity: 0; } to { opacity: 1; } }
+/* A trigger inside a former label wrapper: no focus-within ring on mouse focus, only focus-visible. */
+.dropdown-trigger:focus-within:not(:focus-visible) { outline: none; }

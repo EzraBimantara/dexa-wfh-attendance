@@ -12,6 +12,7 @@ import { Badge } from '../../components/ui/Badge'
 import type { BadgeIntent } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { DataTable } from '../../components/ui/DataTable'
+import { Dropdown } from '../../components/ui/Dropdown'
 import type { DataTableColumn } from '../../components/ui/DataTable'
 import { Pagination } from '../../components/ui/Pagination'
 import { StatCard } from '../../components/ui/StatCard'
@@ -213,14 +214,9 @@ export function EmployeeHistoryPage() {
             disabled={!month || !firstMonth || month <= firstMonth} onClick={() => month && changeMonth(shiftMonth(month, -1))}>
             <ChevronLeft aria-hidden="true" size={20} />
           </button>
-          <label className="month-switch__select">
-            <CalendarDays aria-hidden="true" size={18} />
-            <span className="sr-only">Pilih bulan riwayat</span>
-            <select value={month ?? ''} disabled={!month} onChange={event => changeMonth(event.target.value)}>
-              {months.map(value => <option key={value} value={value}>{formatMonth(value)}</option>)}
-              {!month && <option value="">Memuat bulan…</option>}
-            </select>
-          </label>
+          <Dropdown className="month-switch__select" look="plain" label="Pilih bulan riwayat" icon={CalendarDays} live
+            value={month ?? ''} disabled={!month} placeholder="Memuat bulan…"
+            options={months.map(value => ({ value: value as string, label: formatMonth(value) }))} onChange={changeMonth} />
           <button type="button" className="month-switch__step" aria-label="Bulan berikutnya"
             disabled={!month || !currentMonth || month >= currentMonth} onClick={() => month && changeMonth(shiftMonth(month, 1))}>
             <ChevronRight aria-hidden="true" size={20} />
@@ -255,21 +251,11 @@ export function EmployeeHistoryPage() {
           <input type="search" value={draft} maxLength={SEARCH_MAX_LENGTH} placeholder="Cari tanggal, hari, atau lokasi"
             onChange={event => setDraft(event.target.value)} />
         </label>
-        <label className="history-tools__field">
-          <ListFilter aria-hidden="true" size={18} />
-          <span className="sr-only">Filter status</span>
-          <select value={params.status} onChange={event => changeFilter({ status: statusOptions.find(option => option.value === event.target.value)?.value ?? '' })}>
-            <option value="">Semua status</option>
-            {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
-        <label className="history-tools__field">
-          <ArrowDownUp aria-hidden="true" size={18} />
-          <span className="sr-only">Urutan</span>
-          <select value={params.sort} onChange={event => changeFilter({ sort: sortOptions.find(option => option.value === event.target.value)?.value ?? 'terbaru' })}>
-            {sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
+        <Dropdown className="history-tools__field" label="Filter status" icon={ListFilter}
+          value={params.status} options={[{ value: '' as typeof params.status, label: 'Semua status' }, ...statusOptions]}
+          onChange={status => changeFilter({ status })} />
+        <Dropdown className="history-tools__field" label="Urutan" icon={ArrowDownUp}
+          value={params.sort} options={sortOptions} onChange={sort => changeFilter({ sort })} />
         {(filtered || draft.trim()) && <button type="button" className="history-tools__reset" onClick={reset}>Reset</button>}
       </div>
 

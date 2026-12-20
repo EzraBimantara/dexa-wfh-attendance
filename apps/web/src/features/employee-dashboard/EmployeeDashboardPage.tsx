@@ -10,8 +10,8 @@ import { formatMonth, formatWibTime } from '../../lib/date-time/format'
 import { wibParts } from '../../lib/date-time/wib'
 import type { AttendanceRecord, AttendanceState, AttendanceStatus, Month } from '../../types'
 import { useAuth } from '../auth/auth-context'
-import { isMonth, lastWorkdays, monthOf, monthsFor, pickDays, toInstant } from '../attendance/clock-sync'
-import { poseFor, requirementsFor } from '../attendance/clock-card-model'
+import { isMonth, lastWorkdays, monthOf, monthsFor, pickDays, shiftMonth, toInstant } from '../attendance/clock-sync'
+import { poseFor } from '../attendance/clock-card-model'
 import { AttendanceCalendar } from '../attendance/components/AttendanceCalendar'
 import { ClockCard } from '../attendance/components/ClockCard'
 import {
@@ -19,7 +19,7 @@ import {
   useBoundaryRefresh, useSelfEmployee, useServerClock,
 } from '../attendance/queries'
 import { ArrivalChart } from './components/ArrivalChart'
-import { MonthlySummary } from './components/MonthlySummary'
+import { LateCard, PunctualityCard, RecentRecords } from './components/MonthCards'
 import './dashboard.css'
 
 // The explicit simulated location exists only in DEV + mock (statically removed elsewhere).
@@ -101,6 +101,13 @@ export function EmployeeDashboardPage() {
   const month: Month | null = currentMonth && firstMonth && isMonth(requested) && requested <= currentMonth && requested >= firstMonth
     ? requested : currentMonth
   const calendar = useAttendanceCalendar(month)
+  // Custom month picker: every month from eligibleFrom to today (newest first, as on Riwayat).
+  const months = useMemo(() => {
+    const list: Month[] = []
+    if (!currentMonth || !firstMonth) return list
+    for (let value = currentMonth; list.length < 24 && value >= firstMonth; value = shiftMonth(value, -1)) list.push(value)
+    return list
+  }, [currentMonth, firstMonth])
 
   // ArrivalChart: the last 7 working days up to today, possibly spanning two months. These
   // queries share cache entries with the calendar month.
@@ -139,44 +146,44 @@ export function EmployeeDashboardPage() {
   const stateError = stateQuery.data ? undefined : issue(stateQuery.error)
   const chartError = issue(chartFirst.error ?? (chartMonths[1] ? chartSecond.error : null))
   const receiptMissing = receipt.error instanceof ApiError && receipt.error.status === 404
+  const period = month && month !== currentMonth ? formatMonth(month) : 'bulan ini'
 
   return <div className="employee-dashboard">
     <PageHeader title={greetingFor(user?.name, nowMs)} subtitle={introFor(live, nowMs, !!stateError)} />
 
-    <div className="dashboard-row">
+    <div className="dashboard-row dashboard-row--main">
       <ClockCard value={live} nowMs={nowMs} loading={stateQuery.isPending || (!!stateError && stateQuery.isFetching)} error={stateError}
         onRetry={() => { void stateQuery.refetch() }}
         pose={poseFor(live, { loading: stateQuery.isPending, error: !!stateError })}
-        requirements={requirementsFor(live, { loading: stateQuery.isPending })}
         onStart={() => setOverlay({ kind: 'dialog' })}
         onReceipt={id => setOverlay({ kind: 'receipt', id })} />
-      {month && today
-        ? <AttendanceCalendar month={month} today={today} days={calendar.data} loading={calendar.isPending}
-          error={calendar.data ? undefined : issue(calendar.error)} onRetry={() => { void calendar.refetch() }}
-          filter={filter} onFilter={setFilter} onMonth={changeMonth}
-          canPrev={!!firstMonth && month > firstMonth} canNext={!!currentMonth && month < currentMonth}
-          periodStart={self.data?.eligibleFrom} onReceipt={id => setOverlay({ kind: 'receipt', id })} />
-        : <PendingCard label="Kalender kehadiran" failed={!!stateError} />}
+      {month
+        ? <PunctualityCard breakdown={breakdown} period={period} loading={calendar.isPending}
+          error={calendar.data ? undefined : issue(calendar.error)} onRetry={() => { void calendar.refetch() }} />
+        : <PendingCard label="Tepat waktu" failed={!!stateError} />}
+      {today
+        ? <ArrivalChart days={chartReady ? chartDays.filter(day => day !== undefined) : undefined}
+          today={today} cutoff={attendanceRules.cutoff}
+          loading={!chartReady && !chartError} error={chartReady ? undefined : chartError}
+          onRetry={() => { void chartFirst.refetch(); if (chartMonths[1]) void chartSecond.refetch() }} />
+        : <PendingCard label="Jam masuk 7 hari terakhir" failed={!!stateError} />}
+      {month
+        ? <LateCard days={calendar.data} period={period} loading={calendar.isPending}
+          error={calendar.data ? undefined : issue(calendar.error)} onRetry={() => { void calendar.refetch() }} />
+        : <PendingCard label="Total terlambat" failed={!!stateError} />}
     </div>
 
-    <section className="dashboard-summary" aria-labelledby="summary-heading">
-      <div className="dashboard-summary__head">
-        <h2 id="summary-heading" className="text-section">Ringkasan bulanan</h2>
-        {month && <span className="text-small text-secondary">{formatMonth(month)}</span>}
-      </div>
-      <div className="dashboard-row">
-        {today
-          ? <ArrivalChart days={chartReady ? chartDays.filter(day => day !== undefined) : undefined}
-            today={today} cutoff={attendanceRules.cutoff}
-            loading={!chartReady && !chartError} error={chartReady ? undefined : chartError}
-            onRetry={() => { void chartFirst.refetch(); if (chartMonths[1]) void chartSecond.refetch() }} />
-          : <PendingCard label="Jam masuk 7 hari terakhir" failed={!!stateError} />}
-        {month
-          ? <MonthlySummary month={month} breakdown={breakdown} loading={calendar.isPending}
-            error={calendar.data ? undefined : issue(calendar.error)} onRetry={() => { void calendar.refetch() }} />
-          : <PendingCard label="Ringkasan bulanan" failed={!!stateError} />}
-      </div>
-    </section>
+    {month && today
+      ? <AttendanceCalendar className="dashboard-calendar" month={month} today={today} days={calendar.data} loading={calendar.isPending}
+        error={calendar.data ? undefined : issue(calendar.error)} onRetry={() => { void calendar.refetch() }}
+        filter={filter} onFilter={setFilter} onMonth={changeMonth} months={months}
+        canPrev={!!firstMonth && month > firstMonth} canNext={!!currentMonth && month < currentMonth}
+        periodStart={self.data?.eligibleFrom} onReceipt={id => setOverlay({ kind: 'receipt', id })} />
+      : <div className="dashboard-calendar"><PendingCard label="Kalender kehadiran" failed={!!stateError} /></div>}
+
+    {month && <RecentRecords days={calendar.data} loading={calendar.isPending}
+      error={calendar.data ? undefined : issue(calendar.error)} onRetry={() => { void calendar.refetch() }}
+      onReceipt={id => setOverlay({ kind: 'receipt', id })} />}
 
     <Suspense fallback={overlay ? <p role="status" className="sr-only">Memuat…</p> : null}>
     {/* Closing drops the key manager's references to the File and coordinates as well. */}
