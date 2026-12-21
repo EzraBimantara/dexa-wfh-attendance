@@ -156,6 +156,23 @@ test('readSession maps 401 to guest, keeps other failures as errors and drops da
   }
 })
 
+test('readSession ends local session resources only when the account ends or changes', async () => {
+  const { raw, client } = setup()
+  let ended = 0
+  const onEnd = () => { ended++ }
+  const nadia = await raw.demo!.login('EMPLOYEE')
+  client.setQueryData(key, nadia)
+  await readSession(raw, client, mode, undefined, onEnd)
+  assert.equal(ended, 0, 'same account keeps camera, previews and dialogs')
+  await raw.demo!.login('ADMIN_HRD')
+  await readSession(raw, client, mode, undefined, onEnd)
+  assert.equal(ended, 1, 'another account replaced the session')
+  client.setQueryData(key, await raw.auth.me())
+  await raw.auth.logout()
+  await readSession(raw, client, mode, undefined, onEnd)
+  assert.equal(ended, 2, 'the session ended')
+})
+
 test('changeDemo clears domain data, runs the action once and revalidates the session', async () => {
   const { controller, client, raw } = setup()
   const nadia = (await controller.demoLogin('EMPLOYEE'))!

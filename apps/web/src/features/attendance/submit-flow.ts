@@ -87,6 +87,9 @@ export async function settleSubmit(
     if (isAbort(error)) return { kind: 'aborted' }
     if (error instanceof ApiError) {
       if (error.status === 401) return { kind: 'unauthenticated' }
+      // Rejected CSRF token (the HTTP transport already refreshed it once): nothing was committed,
+      // so the same payload may be retried explicitly.
+      if (error.status === 403 && error.code === 'CSRF_TOKEN_INVALID') return { kind: 'retry', message: error.message }
       if (error.status === 403) return { kind: 'forbidden', message: submitMessages.forbidden }
       if (error.status === 413) return { kind: 'invalid', message: error.message, fields: { photo: error.message, ...fieldErrors(error.fields) } }
       if (error.status === 422) {

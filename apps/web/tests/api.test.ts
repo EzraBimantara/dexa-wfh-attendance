@@ -19,12 +19,14 @@ test('invalid API modes reject clearly before either adapter loads', async () =>
 test('HTTP requires valid base URL and never loads mock, even if HTTP fails', async () => {
   let mockCalls = 0
   const mock = async () => { mockCalls++; throw new Error('Fixture must not load') }
-  const http = async (url: string) => createHttpClient(url)
+  // B6A: auth goes to the server (here a guest without session cookie), never to the mock.
+  const guest = async () => new Response(JSON.stringify({ code: 'UNAUTHENTICATED', message: 'Silakan masuk terlebih dahulu.' }), { status: 401 })
+  const http = async (url: string) => createHttpClient(url, { fetch: guest })
   for (const baseUrl of [undefined, '', '/api', 'file:///tmp', 'https://user:password@api.example']) {
     await assert.rejects(selectAdapter({ mode: 'http', baseUrl, dev: true }, { mock, http }), { code: 'INVALID_API_BASE_URL' })
   }
   const client = await selectAdapter({ mode: 'http', baseUrl: 'https://api.example', dev: true }, { mock, http })
-  await assert.rejects(client.auth.me(), { status: 501, code: 'NOT_IMPLEMENTED' })
+  await assert.rejects(client.auth.me(), { status: 401, code: 'UNAUTHENTICATED' })
   // The S4 master stays a skeleton over HTTP: it fails explicitly instead of borrowing the mock.
   for (const pending of [() => client.employees.list({ page: 1, pageSize: 10 }), () => client.monitoring.employeeSummary('EMP-001', '2026-12')]) {
     await assert.rejects(pending(), { status: 501, code: 'NOT_IMPLEMENTED' })

@@ -16,7 +16,7 @@ export function AuthProvider({ api, children }: { api: ApiClient; children: Reac
   const [controller] = useState(() => createSessionController({ api, client, mode, demoAvailable, onBusyChange: setBusy }))
   const session = useQuery({
     queryKey: authKey(mode),
-    queryFn: ({ signal }) => readSession(api, client, mode, signal),
+    queryFn: ({ signal }) => readSession(api, client, mode, signal, controller.endLocalSession),
     staleTime: 5 * 60 * 1000,
   })
   const { data, error, isPending, isFetching, refetch } = session
