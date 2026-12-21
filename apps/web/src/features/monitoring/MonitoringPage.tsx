@@ -197,6 +197,12 @@ export function MonitoringPage() {
 
   const statError = data ? undefined : queryIssue(summary.error)
   const statLoading = !data && !statError
+  // A refetch of the shown scope (stale after 30 s, boundary refresh, focus or retry) that failed:
+  // TanStack keeps the last summary and rows, so they stay and are marked as not current. A fresh
+  // cache does not refetch and shows no notice; 401 is left to the session check.
+  const staleQuery = [summary, list].find(query => query.isRefetchError && !isUnauthorized(query.error))
+  const staleIssue = staleQuery ? queryIssue(staleQuery.error) : undefined
+  const retryStale = () => { for (const query of [summary, list]) if (query.isRefetchError) void query.refetch() }
   const retrySummary = () => { void summary.refetch() }
   const empty = !!data && data.eligible === 0
   const cutoff = hhmm(attendanceRules.cutoff)
@@ -253,6 +259,11 @@ export function MonitoringPage() {
         options={[{ value: '', label: 'Semua divisi' }, ...(divisions.data ?? []).map(item => ({ value: item.id, label: item.name }))]}
         onChange={value => update({ division: value || null, page: null })} />
     </div>
+
+    {staleIssue && <div role="alert" className="monitoring-stale mb-cards flex flex-wrap items-center gap-x-4 gap-y-1 rounded-input bg-belum px-4 py-2 text-small text-belum-fg">
+      <p><b>Data belum dapat diperbarui.</b> Menampilkan data terakhir yang berhasil dimuat. {staleIssue.message}</p>
+      <Button variant="link" size="sm" icon={RefreshCw} loading={summary.isFetching || list.isFetching} onClick={retryStale}>Coba lagi</Button>
+    </div>}
 
     <div className="monitoring-stats" role="group" aria-label="Ringkasan absensi" aria-busy={summary.isFetching || undefined}>
       <StatCard label="Sudah Absen" icon={Users} value={data?.checkedIn ?? null}

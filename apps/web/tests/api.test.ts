@@ -27,9 +27,9 @@ test('HTTP requires valid base URL and never loads mock, even if HTTP fails', as
   }
   const client = await selectAdapter({ mode: 'http', baseUrl: 'https://api.example', dev: true }, { mock, http })
   await assert.rejects(client.auth.me(), { status: 401, code: 'UNAUTHENTICATED' })
-  // The S4 master stays a skeleton over HTTP: it fails explicitly instead of borrowing the mock.
-  for (const pending of [() => client.employees.list({ page: 1, pageSize: 10 }), () => client.monitoring.employeeSummary('EMP-001', '2026-12')]) {
-    await assert.rejects(pending(), { status: 501, code: 'NOT_IMPLEMENTED' })
+  // B6B: the HRD master and monitoring go to the server as well (here 401), never to the mock.
+  for (const call of [() => client.employees.list({ page: 1, pageSize: 10 }), () => client.monitoring.employeeSummary('1', '2026-12')]) {
+    await assert.rejects(call(), { status: 401, code: 'UNAUTHENTICATED' })
   }
   await assert.rejects(selectAdapter({ mode: 'http', baseUrl: 'https://api.example', dev: true }, { mock, http: async () => { throw new Error('HTTP failed') } }), /HTTP failed/)
   assert.equal(mockCalls, 0)
