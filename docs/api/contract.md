@@ -1,8 +1,8 @@
 # Kontrak REST API Dexa WFH
 
 **v1 usulan untuk implementasi (B0).** Dokumen ini satu-satunya kontrak untuk B1–B6.
-- Backend belum berjalan.
-- Adapter HTTP frontend masih memakai `deferredClient()`, sehingga setiap operasi menghasilkan 501.
+- Backend B2–B5 tersedia: sesi dan CSRF (B2), master karyawan dan divisi (B3), absensi WFH dengan bukti privat (B4), serta monitoring HRD read-only lewat Nest TCP (B5).
+- Adapter HTTP frontend (`apps/web/src/api/http`) memetakan 22 operasi non-demo ApiClient ke route v1: Karyawan (B6A) dan HRD (B6B), tanpa placeholder 501 atau fallback ke mock. `demo` hanya ada di mode mock.
 
 Model data ada di [erd.md](../backend/erd.md) dan [schema.sql](../backend/schema.sql).
 
@@ -393,7 +393,7 @@ Body error berbentuk `ErrorBody`, dan status diambil dari status HTTP. Pesan ber
 
 **Status yang hanya ada di client**
 - Status 0 `NETWORK_ERROR` hanya dibuat client lewat `normalizeError`.
-- 501 `NOT_IMPLEMENTED` hanya milik placeholder adapter. Status ini tidak pernah dianggap sukses, dan route v1 tidak membalas 501.
+- 501 `NOT_IMPLEMENTED` tidak lagi dibuat client sejak placeholder adapter dihapus (B6B). Route v1 tidak membalas 501; bila tetap diterima, status ini tidak pernah dianggap sukses.
 
 **Kode yang hanya ada di mock**
 - `ATTENDANCE_CONTEXT_CHANGED` tidak dipakai server, karena server menghitung tanggal satu kali saat commit.
