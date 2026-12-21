@@ -169,11 +169,19 @@ test('a rejected CSRF token is refreshed once through me and never re-sent autom
     'POST /api/auth/login': signIn(nadia, 'csrf-nadia'),
     'GET /api/auth/me': () => json(200, budi, { 'X-CSRF-Token': 'csrf-budi' }),
     'POST /api/attendance': () => json(403, { code: 'CSRF_TOKEN_INVALID', message: 'Permintaan tidak dapat diverifikasi.' }),
+    'GET /api/employees/me': () => json(200, self),
   })
   const other = createHttpClient(BASE, { fetch: switched.fetch })
   await other.auth.login(credentials)
   await assert.rejects(other.attendance.submit({ photo: photo(), location, idempotencyKey: 'kunci-uji-0123456789' }), { status: 401, code: 'SESSION_CHANGED' })
   assert.equal(switched.to('POST', '/api/attendance').length, 1)
+  // Until the app reads that account through auth.me, nothing is sent as it (no cookie or token use).
+  await assert.rejects(other.attendance.submit({ photo: photo(), location, idempotencyKey: 'kunci-uji-0123456789' }), { status: 401, code: 'SESSION_CHANGED' })
+  await assert.rejects(other.employees.self(), { status: 401, code: 'SESSION_CHANGED' })
+  assert.equal(switched.to('POST', '/api/attendance').length, 1)
+  assert.equal(switched.to('GET', '/api/employees/me').length, 0)
+  assert.deepEqual(await other.auth.me(), budi)
+  assert.deepEqual(await other.employees.self(), self)
 })
 
 test('submit and profile photo send multipart payloads and map field errors to the form fields', async () => {

@@ -22,6 +22,7 @@ const CSRF_HEADER = 'X-CSRF-Token'
 
 const isAbort = (error: unknown) => error instanceof Error && error.name === 'AbortError'
 const superseded = () => new DOMException('Sesi berubah sebelum respons diterima.', 'AbortError')
+const switched = () => new ApiError(401, 'SESSION_CHANGED', 'Sesi berganti ke akun lain. Muat ulang halaman.')
 
 function fieldsOf(value: unknown): Record<string, string[]> | undefined {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
@@ -52,6 +53,9 @@ export function createHttpSession(baseUrl: string, fetcher: FetchLike) {
   let csrf: string | null = null
   let identity: string | null = null
   let revision = 0
+  // The cookie was found on another account (signed in from another tab) that the app has not read
+  // through auth.me yet: until it does, nothing is sent as that account.
+  let unseenSwitch = false
 
   function url(path: string, query: RequestSpec['query']): string {
     const params = new URLSearchParams()
@@ -101,6 +105,7 @@ export function createHttpSession(baseUrl: string, fetcher: FetchLike) {
     revision++
     identity = null
     csrf = null
+    unseenSwitch = false
   }
 
   async function me(opt?: RequestOptions): Promise<User> {
@@ -119,8 +124,10 @@ export function createHttpSession(baseUrl: string, fetcher: FetchLike) {
   // Authenticated mutation (logout and multipart included) with the session's CSRF token. Without
   // a token yet, me restores it first. A rejected token is refreshed once through me and the error
   // is returned to the UI's own retry: the action is never re-sent here. If me names another
-  // account, the old action is dropped as a session change (401).
+  // account, the old action is dropped as a session change (401), and so is every later request
+  // until the app reads that account through auth.me (its token is never used for the old UI).
   async function authenticated(spec: RequestSpec, fixed?: number): Promise<{ response: Response; ticket: number }> {
+    if (unseenSwitch) throw switched()
     if (csrf === null) await me({ signal: spec.signal })
     const ticket = fixed ?? revision
     const before = identity
@@ -130,7 +137,10 @@ export function createHttpSession(baseUrl: string, fetcher: FetchLike) {
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 403 && error.code === 'CSRF_TOKEN_INVALID')) throw error
       await me({ signal: spec.signal })
-      if (identity !== before) throw new ApiError(401, 'SESSION_CHANGED', 'Sesi berganti ke akun lain. Muat ulang halaman.')
+      if (identity !== before) {
+        unseenSwitch = true
+        throw switched()
+      }
       throw error
     }
   }
@@ -146,9 +156,15 @@ export function createHttpSession(baseUrl: string, fetcher: FetchLike) {
         }, ticket)
         const user = await read<User>(response, ticket)
         adopt(response, user)
+        unseenSwitch = false
         return user
       },
-      me,
+      // The app's own read of the session (readSession): from here on it shows this account.
+      async me(opt?: RequestOptions): Promise<User> {
+        const user = await me(opt)
+        unseenSwitch = false
+        return user
+      },
       async logout(opt?: RequestOptions): Promise<void> {
         const ticket = ++revision
         try {
@@ -163,6 +179,7 @@ export function createHttpSession(baseUrl: string, fetcher: FetchLike) {
       },
     },
     async get<T>(path: string, query?: RequestSpec['query'], opt?: RequestOptions): Promise<T> {
+      if (unseenSwitch) throw switched()
       const ticket = revision
       return read<T>(await send({ path, query, signal: opt?.signal }, ticket), ticket)
     },
