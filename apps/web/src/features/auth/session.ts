@@ -33,15 +33,22 @@ export function loginFailure(error: unknown): LoginFailure | null {
 }
 
 // 401 is the only "guest" answer. Any other failure stays an error so a broken backend
-// never looks like a signed-out user. A changed or missing account drops user caches.
-export async function readSession(api: ApiClient, client: QueryClient, mode: string, signal?: AbortSignal): Promise<User | null> {
+// never looks like a signed-out user. A changed or missing account (e.g. a cookie session that
+// ended or was replaced in another tab) first ends the local session resources (onEnd: camera,
+// previews, dialogs, in-flight actions), then drops user caches.
+export async function readSession(
+  api: ApiClient, client: QueryClient, mode: string, signal?: AbortSignal, onEnd?: () => void,
+): Promise<User | null> {
   const previous = client.getQueryData<User | null>(authKey(mode))
   let next: User | null
   try { next = await api.auth.me({ signal }) } catch (error) {
     if (!(error instanceof ApiError && error.status === 401)) throw error
     next = null
   }
-  if (previous && (!next || next.id !== previous.id || next.role !== previous.role)) await clearUserQueries(client)
+  if (previous && (!next || next.id !== previous.id || next.role !== previous.role)) {
+    onEnd?.()
+    await clearUserQueries(client)
+  }
   return next
 }
 
@@ -54,6 +61,8 @@ export interface SessionController {
   changeDemo(action: () => Promise<void> | void): Promise<boolean>
   // Features register per-session cleanup (object URLs, streams); run on every sign-in/out.
   onSessionEnd(cleanup: () => void): () => void
+  // Runs those cleanups when auth/me finds the session ended or replaced (readSession onEnd).
+  endLocalSession(): void
 }
 
 export function createSessionController(options: {
@@ -129,5 +138,6 @@ export function createSessionController(options: {
       cleanups.add(cleanup)
       return () => { cleanups.delete(cleanup) }
     },
+    endLocalSession,
   }
 }

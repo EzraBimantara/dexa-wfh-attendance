@@ -133,10 +133,12 @@ test('demo capabilities exist only in DEV mock; production mock still supports m
   const production = client({ dev: false })
   assert.equal(production.demo, undefined)
   assert.equal((await production.auth.login(hrd)).role, 'ADMIN_HRD')
-  const http = createHttpClient('https://api.example')
+  // B6A: HTTP login is decided by the server (here rejected credentials); no demo, no fake session.
+  const rejected = async () => new Response(JSON.stringify({ code: 'INVALID_CREDENTIALS', message: 'Email atau kata sandi tidak sesuai.' }), { status: 401 })
+  const http = createHttpClient('https://api.example', { fetch: rejected })
   assert.equal(http.demo, undefined)
-  await assert.rejects(http.auth.login(employee), { status: 501, code: 'NOT_IMPLEMENTED' })
-  await assert.rejects(http.auth.me(), { status: 501 })
+  await assert.rejects(http.auth.login(employee), { status: 401, code: 'INVALID_CREDENTIALS' })
+  await assert.rejects(http.auth.me(), { status: 401 })
 })
 
 test('simulated failure rejects login before any session change; logout and demo controls are exempt', async () => {
