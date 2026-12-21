@@ -28,6 +28,10 @@ export interface ApiConfig {
   readonly webOrigin: string
   /** Kunci HMAC token CSRF (B0 §3). */
   readonly csrfSecret: string
+  /** Base URL publik API untuk avatarUrl (B0 §6), mis. http://127.0.0.1:3000/api. */
+  readonly apiBaseUrl: string
+  /** Domain email kantor karyawan tanpa @ (B0 §8), mis. dexa.example. */
+  readonly officeEmailDomain: string
 }
 export interface MonitoringConfig { readonly nodeEnv: NodeEnv; readonly listen: Endpoint; readonly db: DbConfig }
 export interface MigrationConfig { readonly nodeEnv: NodeEnv; readonly db: DbConfig }
@@ -45,6 +49,8 @@ export const API_CONFIG = Symbol('API_CONFIG')
  * SameSite=Lax tetap terkirim. localhost dan 127.0.0.1 adalah site berbeda.
  */
 export const DEV_WEB_ORIGIN = 'http://127.0.0.1:5173'
+/** OFFICE_EMAIL_DOMAIN bawaan di luar production, sama dengan seed dan mock frontend. */
+export const DEV_OFFICE_EMAIL_DOMAIN = 'dexa.example'
 
 /** Pesan hanya menyebut nama variabel dan aturannya, tidak pernah nilainya. */
 export class ConfigError extends Error {
@@ -120,6 +126,35 @@ class EnvReader {
     return value
   }
 
+  /** URL http(s) absolut tanpa query, fragment atau garis miring akhir. Nilai kosong memakai fallback bila ada. */
+  baseUrl(name: string, fallback?: string): string {
+    const value = this.env[name]?.trim() || fallback || ''
+    if (!value) {
+      this.problems.push(`${name} wajib diisi`)
+      return value
+    }
+    let valid: boolean
+    try {
+      const url = new URL(value)
+      valid = (url.protocol === 'http:' || url.protocol === 'https:') && !url.pathname.endsWith('/')
+        && `${url.origin}${url.pathname}` === value
+    } catch {
+      valid = false
+    }
+    if (!valid) this.problems.push(`${name} harus URL http(s) tanpa query dan garis miring akhir, misalnya http://127.0.0.1:3000/api`)
+    return value
+  }
+
+  /** Nama domain huruf kecil tanpa @. Nilai kosong memakai fallback bila ada. */
+  domain(name: string, fallback?: string): string {
+    const value = this.env[name]?.trim() || fallback || ''
+    if (!value) this.problems.push(`${name} wajib diisi`)
+    else if (value.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(value)) {
+      this.problems.push(`${name} harus nama domain huruf kecil tanpa @, misalnya ${DEV_OFFICE_EMAIL_DOMAIN}`)
+    }
+    return value
+  }
+
   /** Secret HMAC: wajib bila `required`; bila kosong dan tidak wajib, dibuat acak untuk proses ini saja. */
   hmacSecret(name: string, required: boolean): string {
     const value = this.env[name] ?? ''
@@ -152,20 +187,24 @@ function database(reader: EnvReader, user: string, password: string): DbConfig {
 }
 
 /**
- * Proses api: akun DB api saja, alamat monitoring yang dipanggil, origin web dan secret CSRF. Di luar
- * production, WEB_ORIGIN dan CSRF_SECRET boleh kosong (DEV_WEB_ORIGIN dan secret acak per proses).
+ * Proses api: akun DB api saja, alamat monitoring yang dipanggil, origin web, secret CSRF, base URL publik
+ * dan domain email kantor. Di luar production, WEB_ORIGIN, CSRF_SECRET, API_BASE_URL dan OFFICE_EMAIL_DOMAIN
+ * boleh kosong (DEV_WEB_ORIGIN, secret acak per proses, http://127.0.0.1:API_PORT/api dan dexa.example).
  */
 export function loadApiConfig(env: Env = readEnvFile()): ApiConfig {
   const reader = new EnvReader(env)
   const nodeEnv = reader.nodeEnv()
   const production = nodeEnv === 'production'
+  const port = reader.port('API_PORT')
   return reader.done({
     nodeEnv,
-    port: reader.port('API_PORT'),
+    port,
     monitoring: { host: reader.text('MONITORING_HOST'), port: reader.port('MONITORING_PORT') },
     db: database(reader, 'DB_API_USER', 'DB_API_PASSWORD'),
     webOrigin: reader.origin('WEB_ORIGIN', production ? undefined : DEV_WEB_ORIGIN),
     csrfSecret: reader.hmacSecret('CSRF_SECRET', production),
+    apiBaseUrl: reader.baseUrl('API_BASE_URL', production ? undefined : `http://127.0.0.1:${port}/api`),
+    officeEmailDomain: reader.domain('OFFICE_EMAIL_DOMAIN', production ? undefined : DEV_OFFICE_EMAIL_DOMAIN),
   })
 }
 

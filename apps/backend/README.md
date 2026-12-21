@@ -1,7 +1,7 @@
-# Dexa WFH · Backend (B1–B2)
+# Dexa WFH · Backend (B1–B3)
 
 Dua proses NestJS 11 dengan satu MySQL 8.4, sesuai [ERD](../../docs/backend/erd.md) dan [kontrak](../../docs/api/contract.md):
-- `api` adalah HTTP `127.0.0.1:3000`: `GET /health` dan route `/api/auth/*`.
+- `api` adalah HTTP `127.0.0.1:3000`: `GET /health`, route `/api/auth/*`, `/api/divisions` dan `/api/employees*`.
 - `monitoring` adalah Nest TCP internal `127.0.0.1:4001`.
 
 ## Dari checkout bersih (PowerShell)
@@ -109,7 +109,7 @@ Route API memakai prefix `/api`, misalnya base URL `http://127.0.0.1:3000/api`. 
 - Setiap mutasi wajib `Origin` yang sama persis dengan `WEB_ORIGIN`. Mutasi bersesi juga wajib `X-CSRF-Token` = base64url(HMAC-SHA256(`CSRF_SECRET`, token sesi)). Bila gagal: 403 `CSRF_TOKEN_INVALID`, dan sesi tidak berubah.
 - Guard global mewajibkan sesi untuk semua route kecuali yang ditandai `@Public()`. `@Roles(...)` membatasi role dengan 403 `FORBIDDEN`; role selalu dibaca dari DB.
 - CORS hanya untuk `WEB_ORIGIN` dengan credentials dan mengekspos `X-CSRF-Token`. Respons `/api` memakai `Cache-Control: no-store` dan ErrorBody B0.
-- `revokeUserSessions` di `src/auth/auth.service.ts` disiapkan untuk transaksi deaktivasi dan soft delete B3, tanpa endpoint.
+- `revokeUserSessions` di `src/auth/auth.service.ts` dipakai transaksi deaktivasi dan soft delete B3.
 
 **Pemetaan adapter HTTP frontend (B6)**
 - `VITE_API_BASE_URL=http://127.0.0.1:3000/api`, dan web dibuka di `http://127.0.0.1:5173`, bukan `localhost`.
@@ -117,10 +117,35 @@ Route API memakai prefix `/api`, misalnya base URL `http://127.0.0.1:3000/api`. 
 - Simpan `X-CSRF-Token` dari login atau `me` hanya di memori, lalu kirim pada setiap mutasi. Setelah reload atau api restart, ambil ulang lewat `GET /auth/me`.
 - 401 dari `me` berarti tamu. 403 `CSRF_TOKEN_INVALID` berarti token perlu diambil ulang.
 
-## Batas B2
+## Master karyawan dan profil (B3)
 
-- Endpoint hanya `GET /health` dan tiga route auth di atas. Respons health 200 berisi status api, DB dan monitoring. Bila salah satunya belum siap, respons 503 `{"status":"degraded",…}` tanpa detail error.
-- Monitoring hanya menangani `monitoring.ping` dan tidak dipakai oleh auth.
-- `avatarUrl` selalu `null` sampai route avatar dan upload tersedia.
-- Belum ada CRUD, profil, upload, endpoint absensi, query monitoring bisnis, rate limiting login, pembersihan sesi kedaluwarsa, maupun integrasi HTTP React.
+| Route | Akses | Respons |
+|---|---|---|
+| `GET /api/divisions` | HRD | 200 `Division[]` urut id |
+| `GET /api/employees` | HRD | 200 `Page<Employee>` tanpa soft delete. Query `page`, `pageSize`, `search`, `sortBy` + `direction`, `divisionId`, `active` |
+| `GET /api/employees/:id` | HRD | 200 `Employee`, termasuk yang soft delete |
+| `POST /api/employees` | HRD | 201 `Employee`. Multipart `nik`, `name`, `email`, `divisionId`, `active` (`"true"`/`"false"`), `profilePhoto` opsional; atau JSON dengan `active` boolean tanpa foto |
+| `PATCH /api/employees/:id` | HRD | 200 `Employee`. Hanya field yang dikirim, minimal satu field atau foto |
+| `DELETE /api/employees/:id` | HRD | 204 soft delete |
+| `GET /api/employees/me` | EMPLOYEE | 200 `Employee` milik sesi |
+| `PUT /api/employees/me/photo` | EMPLOYEE | 200 `Employee`. Multipart `profilePhoto` |
+| `GET /api/employees/:id/avatar` | HRD atau karyawan pemilik | Biner JPEG/PNG, `Cache-Control: private, no-cache`, ETag |
+
+- Semua route memakai guard B2. Origin, sesi, `X-CSRF-Token` dan role diperiksa sebelum body multipart dibaca. Status dan ErrorBody mengikuti B0 §8 dan §10. Konflik NIK/email menjadi 409 `EMPLOYEE_CONFLICT`; error DB lain tetap 500.
+- Create, update, deaktivasi, reaktivasi dan soft delete masing-masing satu transaksi atas `users`, `employees`, `employee_active_periods` dan pencabutan `sessions`, mengikuti aturan ERD. Soft delete memakai UPDATE; absensi, foto bukti dan avatar tetap.
+- Akun baru selalu EMPLOYEE dengan `password_hash` NULL, sehingga belum bisa login sampai password disiapkan operator. B3 tidak menyediakan endpoint password.
+- Foto profil JPEG/PNG maksimal 2 MiB, dibatasi saat upload. Isi diperiksa dari byte: magic byte, dimensi, PNG utuh sampai IEND dengan CRC benar, JPEG dengan frame, scan dan EOI. Tidak ada decoding piksel.
+- File avatar disimpan privat di `storage/avatars/<uuid>.<ext>` tanpa menimpa. File baru dihapus bila transaksi gagal, dan avatar lama dihapus setelah commit. Folder storage tidak dilayani sebagai static.
+- `avatarUrl` = `API_BASE_URL/employees/{id}/avatar?v={updatedAt ms}`, sama di DTO Employee dan `auth.me`. `OFFICE_EMAIL_DOMAIN` menentukan domain email karyawan. Keduanya punya default development di [.env.example](.env.example).
+
+**Catatan adapter HTTP (B6)**
+- `<img src={avatarUrl}>` tanpa `crossOrigin` mengirim cookie karena web dan API sama-sama di host `127.0.0.1` (same-site).
+- `use-profile-photo` sudah menyalin `avatarUrl` ke cache `auth.me`. Setelah `employees.update` oleh HRD, invalidasi list dan detail. Pengguna yang dinonaktifkan atau dihapus menerima 401 pada request berikutnya.
+- Error foto profil memakai `fields.profilePhoto` (B0). Mock masih memakai `fields.photo`, tetapi `EmployeeForm` sudah membaca `profilePhoto`.
+
+## Batas B3
+
+- Respons health 200 berisi status api, DB dan monitoring. Bila salah satunya belum siap, respons 503 `{"status":"degraded",…}` tanpa detail error. Monitoring hanya menangani `monitoring.ping`.
+- Search, sort dan pagination karyawan dihitung di memori atas seluruh hasil filter SQL. Cara ini menjaga collator numerik B0 (EMP-2 sebelum EMP-10) dan cukup untuk ukuran master karyawan.
+- Belum ada CRUD divisi, provisioning password, endpoint absensi, query monitoring bisnis, rate limiting login, pembersihan sesi kedaluwarsa, maupun integrasi HTTP React.
 - `down()` pada migration hanya untuk rollback eksplisit dan sengaja tidak punya script npm.

@@ -1,14 +1,16 @@
-import { Injectable, type OnModuleInit } from '@nestjs/common'
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { randomBytes } from 'node:crypto'
 import { DataSource } from 'typeorm'
 import { hashPassword, verifyPassword } from '../common/password'
+import { API_CONFIG, type ApiConfig } from '../config'
 import {
   SESSION_TTL_MS, activeUser, issueSessionToken, parseCredentials, sessionTokenHash, sessionUser,
   type AccountRow, type AuthContext, type SessionRow, type User,
 } from './session'
 
 const ACCOUNT_COLUMNS = `u.id, u.role, u.email, u.name, u.is_active AS isActive,
-  e.id AS employeeId, e.deleted_at AS employeeDeletedAt`
+  e.id AS employeeId, e.deleted_at AS employeeDeletedAt,
+  (e.avatar_storage_key IS NOT NULL) AS hasAvatar, e.updated_at AS employeeUpdatedAt`
 
 export interface IssuedSession {
   readonly user: User
@@ -21,8 +23,8 @@ interface Queryable {
 }
 
 /**
- * Untuk transaksi deaktivasi dan soft delete (B3): cabut semua sesi aktif user dengan query runner
- * transaksi tersebut, sehingga cookie lama langsung ditolak. Reaktivasi tidak menghidupkannya kembali.
+ * Dipakai transaksi deaktivasi dan soft delete B3: cabut semua sesi aktif user dengan manager transaksi
+ * tersebut, sehingga cookie lama langsung ditolak. Reaktivasi tidak menghidupkannya kembali.
  */
 export async function revokeUserSessions(runner: Queryable, userId: string, now: Date): Promise<void> {
   await runner.query('UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL', [now, userId])
@@ -32,7 +34,10 @@ export async function revokeUserSessions(runner: Queryable, userId: string, now:
 export class AuthService implements OnModuleInit {
   private dummyHash?: Promise<string>
 
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    @Inject(API_CONFIG) private readonly config: Pick<ApiConfig, 'apiBaseUrl'>,
+  ) {}
 
   /** Hash dummy disiapkan saat start agar login pertama dengan email tak dikenal tidak lebih lambat. */
   onModuleInit(): void {
@@ -52,7 +57,7 @@ export class AuthService implements OnModuleInit {
       [credentials.email],
     )
     const verified = await verifyPassword(credentials.password, account?.passwordHash ?? await this.dummy())
-    const user = verified && account ? activeUser(account) : null
+    const user = verified && account ? activeUser(account, this.config.apiBaseUrl) : null
     if (!user) return null
     const { cookie, token } = issueSessionToken()
     await this.dataSource.query(
@@ -71,7 +76,7 @@ export class AuthService implements OnModuleInit {
        WHERE s.token_hash = ?`,
       [tokenHash],
     )
-    const user = sessionUser(row, now)
+    const user = sessionUser(row, now, this.config.apiBaseUrl)
     return user ? { user, token, tokenHash } : null
   }
 
