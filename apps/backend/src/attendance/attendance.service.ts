@@ -1,16 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { dirname } from 'node:path'
 import { DataSource, type EntityManager } from 'typeorm'
 import { forbidden, unauthenticated } from '../common/errors'
 import { wibDate } from '../common/wib'
 import { isId, type Page } from '../employees/employee-rules'
+import { RECORD_COLUMNS, classifyMonth, rows } from './attendance-queries'
 import {
-  alreadyCheckedIn, attendanceState, checkInStatus, classifyDay, idempotencyKeyReused, isEligible, monthDates, notEligible,
+  alreadyCheckedIn, attendanceState, checkInStatus, idempotencyKeyReused, isEligible, notEligible,
   parseHistoryQuery, parseMonth, queryHistory, receiptNotFound, recordDto,
   type ActivePeriod, type AttendanceDay, type AttendanceRecord, type AttendanceState, type RecordRow,
 } from './attendance-rules'
-import { duplicateAttendance, isEvidenceKey, newEvidenceKey, type CheckInInput } from './check-in'
+import { duplicateAttendance, evidencePath, isEvidenceKey, newEvidenceKey, type CheckInInput } from './check-in'
 
 /**
  * Jam dan root storage absensi. Production memakai jam server dan STORAGE_ROOT (AppModule); hanya test yang
@@ -27,18 +28,7 @@ export interface SessionIdentity { readonly employeeId: string; readonly userId:
 
 export interface CheckInResult { readonly record: AttendanceRecord; readonly replayed: boolean }
 
-interface Queryable {
-  query(sql: string, parameters?: unknown[]): Promise<unknown>
-}
-
 interface InsertResult { readonly insertId: number | string }
-
-const RECORD_COLUMNS = `id, employee_id AS employeeId, attendance_date AS date, checked_in_at AS checkedInAt, status,
-  late_minutes AS lateMinutes, location_label AS locationLabel`
-
-async function rows<T>(runner: Queryable, sql: string, parameters: unknown[]): Promise<T[]> {
-  return (await runner.query(sql, parameters)) as T[]
-}
 
 /**
  * Statement pertama transaksi submit: kunci baris employees + users dengan bentuk query yang sama dengan lock B3,
@@ -97,13 +87,13 @@ export class AttendanceService {
   }
 
   async calendar(employeeId: string, month: unknown): Promise<AttendanceDay[]> {
-    return this.classifyMonth(employeeId, parseMonth(month), this.runtime.now())
+    return this.ownMonth(employeeId, parseMonth(month), this.runtime.now())
   }
 
   /** Rekap kalender tidak memakai hasil ini; filter, search, sort dan halaman hanya memengaruhi tabel. */
   async history(employeeId: string, query: Readonly<Record<string, unknown>> | undefined): Promise<Page<AttendanceDay>> {
     const filter = parseHistoryQuery(query)
-    return queryHistory(await this.classifyMonth(employeeId, filter.month, this.runtime.now()), filter)
+    return queryHistory(await this.ownMonth(employeeId, filter.month, this.runtime.now()), filter)
   }
 
   /** Metadata satu record. ID non-kanonik atau tidak ada → 404 RECEIPT_NOT_FOUND; milik orang lain → 403 (B0 §5 #16). */
@@ -174,37 +164,17 @@ export class AttendanceService {
     return row ? recordDto(row) : null
   }
 
-  /**
-   * Hari kerja eligible satu bulan: satu query employees, satu query interval yang beririsan dan satu query
-   * record dalam rentang [max(awal bulan, eligibleFrom), min(akhir bulan, hari ini)]. Tanpa query per tanggal.
-   */
-  private async classifyMonth(employeeId: string, month: string, now: Date): Promise<AttendanceDay[]> {
-    const dates = monthDates(month)
-    const today = wibDate(now)
-    const [employee] = await rows<{ eligibleFrom: string }>(this.dataSource, 'SELECT eligible_from AS eligibleFrom FROM employees WHERE id = ?', [employeeId])
-    if (!employee) throw unauthenticated()
-    const first = dates[0] as string
-    const last = dates[dates.length - 1] as string
-    const from = first > employee.eligibleFrom ? first : employee.eligibleFrom
-    const to = last < today ? last : today
-    let periods: ActivePeriod[] = []
-    const records = new Map<string, AttendanceRecord>()
-    if (from <= to) {
-      periods = await rows<ActivePeriod>(this.dataSource, `SELECT active_from AS activeFrom, active_to AS activeTo FROM employee_active_periods
-        WHERE employee_id = ? AND active_from <= ? AND (active_to IS NULL OR active_to > ?)`, [employeeId, to, from])
-      const found = await rows<RecordRow>(this.dataSource,
-        `SELECT ${RECORD_COLUMNS} FROM attendances WHERE employee_id = ? AND attendance_date BETWEEN ? AND ?`, [employeeId, from, to])
-      for (const row of found) records.set(row.date, recordDto(row))
-    }
-    return dates.map(date => classifyDay({
-      date, now, eligible: isEligible(date, employee.eligibleFrom, periods), record: records.get(date) ?? null,
-    }))
+  /** Bulan milik sendiri (attendance-queries, sama dengan monitoring HRD). Karyawan hilang di tengah sesi → 401. */
+  private async ownMonth(employeeId: string, month: string, now: Date): Promise<AttendanceDay[]> {
+    const days = await classifyMonth(this.dataSource, employeeId, month, now)
+    if (!days) throw unauthenticated()
+    return days
   }
 
   // ---- Storage bukti privat: <root>/attendance/YYYY/MM, di luar web root, tidak pernah dilayani ke karyawan ----
 
   private evidencePath(key: string): string {
-    return join(this.runtime.storageRoot, ...key.split('/'))
+    return evidencePath(this.runtime.storageRoot, key)
   }
 
   /** Tulis tanpa menimpa (wx). Key dicatat sesudah berhasil, sehingga pembersihan hanya menyentuh file percobaan ini. */
