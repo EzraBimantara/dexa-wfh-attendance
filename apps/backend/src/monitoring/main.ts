@@ -25,7 +25,7 @@ async function main(): Promise<void> {
     else await dataSource.destroy().catch(() => undefined)
     throw error
   }
-  new Logger('Monitoring').log(`Nest TCP siap di ${config.listen.host}:${config.listen.port} (monitoring.ping)`)
+  new Logger('Monitoring').log(`Nest TCP siap di ${config.listen.host}:${config.listen.port} (monitoring.ping + 5 pola HRD read-only)`)
 }
 
 runEntrypoint('monitoring', main)

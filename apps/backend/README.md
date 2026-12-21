@@ -1,8 +1,8 @@
-# Dexa WFH · Backend (B1–B4)
+# Dexa WFH · Backend (B1–B5)
 
 Dua proses NestJS 11 dengan satu MySQL 8.4, sesuai [ERD](../../docs/backend/erd.md) dan [kontrak](../../docs/api/contract.md):
-- `api` adalah HTTP `127.0.0.1:3000`: `GET /health`, route `/api/auth/*`, `/api/divisions` dan `/api/employees*`.
-- `monitoring` adalah Nest TCP internal `127.0.0.1:4001`.
+- `api` adalah HTTP `127.0.0.1:3000`: `GET /health`, route `/api/auth/*`, `/api/divisions`, `/api/employees*`, `/api/attendance*` dan `/api/monitoring*`.
+- `monitoring` adalah Nest TCP internal `127.0.0.1:4001` (akun SELECT-only): `monitoring.ping` dan lima pola monitoring HRD B5.
 
 ## Dari checkout bersih (PowerShell)
 
@@ -72,7 +72,7 @@ GRANT SELECT ON dexawfhdev.attendances TO 'dexa_monitor'@'127.0.0.1';
 
 Beberapa grant di atas memiliki alasan khusus:
 - `INSERT` pada `divisions` dan `SELECT` pada `migrations` hanya dipakai `seed:dev`. Guard seed membaca histori migration sebelum menulis.
-- `monitoring.ping` hanya membaca `divisions`. Model B0 menambahkan `SELECT (id, name)` pada `users` saat monitoring menampilkan nama karyawan.
+- Monitoring B5 tetap tanpa akses `users`: nama dan avatar karyawan diproyeksikan api (lihat B5), sehingga grant di atas tidak berubah.
 - `UPDATE` pada `users` dan `employees` juga menjadi syarat `SELECT … FOR UPDATE` di transaksi B0.
 
 ## Data dan akun demo
@@ -196,9 +196,53 @@ Route API memakai prefix `/api`, misalnya base URL `http://127.0.0.1:3000/api`. 
 - Instant dikirim sebagai ISO UTC (`…Z`). Mock memakai `+07:00` untuk `opensAt` dan `cutoffAt`; instannya sama.
 - 403 `FORBIDDEN` memakai pesan B2, bukan pesan mock.
 
-## Batas B4
+## Monitoring HRD (B5)
 
-- Respons health 200 berisi status api, DB dan monitoring. Bila salah satunya belum siap, respons 503 `{"status":"degraded",…}` tanpa detail error. Monitoring hanya menangani `monitoring.ping`.
+| Route (hanya `ADMIN_HRD`) | Pola TCP | Respons |
+|---|---|---|
+| `GET /api/monitoring?date=YYYY-MM-DD` | `monitoring.list` | 200 `Page<MonitoringRow>`. Query `divisionId`, `status`, `search` (nama, NIK), `page`, `pageSize` (1–100, default 10), `sortBy` (`name`/`nik`/`checkedInAt`) + `direction`; default `checkedInAt desc` |
+| `GET /api/monitoring/summary` | `monitoring.summary` | 200 `DashboardSummary`. `date` opsional (default hari ini WIB, di-echo), `divisionId` opsional |
+| `GET /api/monitoring/:attendanceId` | `monitoring.detail` | 200 `MonitoringDetailData`: record B4, lokasi presisi, `photoAvailable` |
+| `GET /api/monitoring/:attendanceId/photo` | `monitoring.detail` (metadata) | 200 byte JPEG/PNG asli, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` |
+| `GET /api/monitoring/employees/:employeeId/history?month=YYYY-MM` | `monitoring.employeeHistory` | 200 `Page<AttendanceDay>`, query sama dengan riwayat B4 |
+| `GET /api/monitoring/employees/:employeeId/summary?month=YYYY-MM` | `monitoring.employeeSummary` | 200 `EmployeeAttendanceSummary` sebulan penuh |
+
+- Read-only, tanpa endpoint mutasi. AuthGuard memeriksa sesi (401) dan role (403) dari DB sebelum validasi dan lookup, termasuk untuk ID yang tidak ada dan foto.
+- Alur: api memvalidasi input (422), lalu `ClientProxy.send` berisi query tervalidasi + `asOf` (satu snapshot jam server per request) dengan timeout 3 detik. Monitoring memvalidasi ulang payload dan menghitung dengan akun `dexa_monitor`. Cookie, token, password dan role tidak pernah lewat TCP.
+- Monitoring mati, koneksi putus atau tidak menjawab dalam 3 detik → 503 `MONITORING_UNAVAILABLE`, tanpa fallback, query pengganti atau angka nol. Auth, master karyawan dan absensi karyawan tetap berjalan, dan koneksi dibuka ulang pada request berikutnya setelah monitoring hidup kembali. Error 4xx dari monitoring diteruskan apa adanya; kegagalan lain → 500 `INTERNAL_ERROR`, dengan log yang hanya berisi pola dan kode.
+- Roster tanggal D adalah karyawan yang eligible pada D menurut `eligible_from` dan interval aktif B3, termasuk soft delete dan karyawan tanpa record. Klasifikasinya memakai `classifyDay` B4 yang sama dengan riwayat karyawan. Hari libur, tanggal depan dan hari tidak eligible tidak masuk penyebut.
+- KPI:
+  - `checkedIn` = `onTime` (`HADIR`) + `late` (`TERLAMBAT`).
+  - `pending` hanya `BELUM_ABSEN`, yaitu hari ini sebelum 17.00 WIB.
+  - `noRecord` = hari lampau tanpa record. `closedWithoutRecord` = hari ini mulai 17.00 tanpa record (tampil di "Semua").
+  - `punctualityPct` = 100·onTime/checkedIn, atau null bila checkedIn 0. `eligible` = jumlah keempat kelompok.
+- Tanggal dan divisi adalah filter global: KPI dan tren dihitung dari roster penuh sebelum status, search, sort dan halaman tabel. Rentang sah adalah `availableFrom` (MIN `eligible_from`) sampai hari ini WIB; di luar itu 422 `DATE_OUT_OF_RANGE`.
+- Tren berisi maksimal 7 hari kerja Senin–Jumat sampai `date`, terlama dahulu, termasuk hari bernilai nol, dan tidak sebelum `availableFrom`. Query dibatasi rentang tanggal, tanpa query per karyawan atau per tanggal.
+- Nama dan avatar diproyeksikan api lewat helper B3 `EmployeesService.identities` (`dexa_api`), satu query untuk ID dari monitoring. Status, search nama/NIK, sort (collator numerik B0, baris tanpa jam selalu terakhir, tie NIK lalu id) dan halaman dihitung api atas seluruh roster scope.
+- Detail dan foto memakai `attendanceId`; riwayat dan ringkasan memakai `employeeId`, yang tetap sama walau NIK atau divisi berubah. Record yang tidak lolos `classifyDay` (misalnya sesudah `asOf`) → 404 `ATTENDANCE_NOT_FOUND`.
+- Foto:
+  - Monitoring hanya mengirim metadata B4 (key dan MIME) lewat TCP.
+  - Api memeriksa pola key bukti, membuka file di storage bukti privat dan men-stream byte asli.
+  - Tidak ada byte foto di TCP atau JSON, path dari client, folder statis, maupun pengganti avatar.
+  - File hilang → detail 200 `photoAvailable: false` dan foto 404 `PHOTO_NOT_FOUND`. Error I/O lain → 500.
+- Koordinat presisi hanya ada di detail HRD. List, summary, riwayat dan log tidak memuat koordinat, key, path atau foto. Receipt karyawan B4 tidak berubah.
+
+**Pemetaan adapter HTTP (B6)**
+- `monitoring.list(filter)`: `sort {field, direction}` → `sortBy`, `direction`. `divisionId`, `status`, `search`, `page` dan `pageSize` dikirim apa adanya. Ekspor CSV yang ada meminta `pageSize=100` per halaman.
+- `monitoring.summary(scope)`: `date` opsional. UI memakai `date` dan `availableFrom` dari respons.
+- `monitoring.detail(id)` → JSON. `monitoring.photo(id)` → `response.blob()`.
+- `monitoring.employeeHistory(employeeId, filter)` memakai pemetaan riwayat B4. `monitoring.employeeSummary(employeeId, month)` → `?month=`.
+- Perbedaan dengan mock:
+  - Sort nama/NIK memakai collator numerik B0; mock memakai `localeCompare` tanpa numeric.
+  - Input divalidasi sebelum lookup, sehingga ID karyawan tak dikenal dengan `month` invalid → 422 (mock 404).
+  - Pesan 503 berasal dari server.
+
+## Batas saat ini (B5)
+
+- Respons health 200 berisi status api, DB dan monitoring. Bila salah satunya belum siap, respons 503 `{"status":"degraded",…}` tanpa detail error.
+- Divisi pada roster dan tren adalah divisi karyawan saat ini, karena schema tidak menyimpan riwayat divisi.
+- Status, search, sort dan halaman monitoring dihitung di memori api atas roster satu tanggal (maksimal sebanyak karyawan). Tidak ada cache, Redis atau broker.
+- Saat koneksi ke monitoring terputus, ClientTCP Nest mencatat error transport (misalnya `ECONNRESET`) beserta stack di log api. Respons tetap 503 tanpa detail.
 - Search, sort dan pagination karyawan dihitung di memori atas seluruh hasil filter SQL. Cara ini menjaga collator numerik B0 (EMP-2 sebelum EMP-10) dan cukup untuk ukuran master karyawan.
 - Validasi foto memakai level `failOn: 'warning'` yang dianjurkan `sharp` untuk input tidak tepercaya:
   - Sebagian JPEG kamera dengan warning libjpeg yang tidak berbahaya juga ditolak; pengguna dapat mengambil ulang atau memilih file lain.
@@ -209,5 +253,5 @@ Route API memakai prefix `/api`, misalnya base URL `http://127.0.0.1:3000/api`. 
   - Race dua submit dengan pemenang yang benar-benar commit (pihak kalah → 409 atau replay).
   - Persistensi record dan file bukti setelah restart.
   - Yang sudah teruji: serialisasi lock dengan dua koneksi nyata yang di-rollback, dan alur duplicate key lewat injeksi error.
-- Belum ada CRUD divisi, provisioning password, query monitoring bisnis (B5), rate limiting login, pembersihan sesi kedaluwarsa, maupun integrasi HTTP React.
+- Belum ada CRUD divisi, provisioning password, rate limiting login, pembersihan sesi kedaluwarsa, maupun integrasi HTTP React (B6).
 - `down()` pada migration hanya untuk rollback eksplisit dan sengaja tidak punya script npm.

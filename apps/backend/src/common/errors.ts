@@ -62,7 +62,9 @@ export function errorResponse(exception: unknown, request: { readonly method: st
   return { status: 500, body: INTERNAL_ERROR }
 }
 
-function failureCode(error: unknown): string {
+/** Kode untuk log server: code ErrorBody, code error Node/driver, atau nama error. Tanpa pesan, SQL atau stack. */
+export function failureCode(error: unknown): string {
+  if (error instanceof ApiException) return error.body.code
   const { code, name } = (error ?? {}) as { code?: unknown; name?: unknown }
   return typeof code === 'string' ? code : typeof name === 'string' ? name : 'unknown'
 }

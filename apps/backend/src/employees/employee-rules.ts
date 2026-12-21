@@ -250,8 +250,10 @@ export function parseListQuery(query: Readonly<Record<string, unknown>> = {}): E
   }
 }
 
-const collator = new Intl.Collator('id-ID', { numeric: true, sensitivity: 'base' })
-const compareIds = (a: string, b: string): number => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0)
+/** Urutan teks B0 §4 (nama, NIK): EMP-2 sebelum EMP-10, tanpa beda huruf besar/aksen. Dipakai juga monitoring HRD. */
+export const collator = new Intl.Collator('id-ID', { numeric: true, sensitivity: 'base' })
+/** ID BIGINT kanonik sebagai string: urut numerik tanpa konversi Number. */
+export const compareIds = (a: string, b: string): number => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0)
 
 /**
  * Search → sort → paginate atas seluruh scope yang sudah difilter DB (B0 §4). Collator numerik sama dengan

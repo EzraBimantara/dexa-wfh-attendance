@@ -14,6 +14,8 @@ import { EmployeesController } from './employees/employees.controller'
 import { EmployeesService } from './employees/employees.service'
 import { HealthController } from './health.controller'
 import { MONITORING_CLIENT } from './monitoring/contract'
+import { MonitoringClientService } from './monitoring/monitoring-client.service'
+import { MonitoringHttpController } from './monitoring/monitoring-http.controller'
 
 @Module({})
 export class AppModule {
@@ -31,13 +33,14 @@ export class AppModule {
           options: { host: config.monitoring.host, port: config.monitoring.port },
         }]),
       ],
-      controllers: [HealthController, AuthController, EmployeesController, AttendanceController],
+      controllers: [HealthController, AuthController, EmployeesController, AttendanceController, MonitoringHttpController],
       providers: [
         { provide: API_CONFIG, useValue: config },
         { provide: ATTENDANCE_RUNTIME, useValue: runtime },
         AuthService,
         EmployeesService,
         AttendanceService,
+        MonitoringClientService,
         // Semua route wajib sesi kecuali ditandai @Public() atau @OptionalSession().
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },

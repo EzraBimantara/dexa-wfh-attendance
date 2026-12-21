@@ -238,7 +238,8 @@ export function isHistoryDay(day: AttendanceDay): boolean {
   return day.kind === 'RECORDED' || day.kind === 'UNRECORDED' || day.kind === 'CLOSED_TODAY'
 }
 
-function dayStatus(day: AttendanceDay): AttendanceStatus | undefined {
+/** Status filter tabel (labels.ts dayStatus); CLOSED_TODAY tidak punya status sehingga hanya tampil di "Semua". */
+export function dayStatus(day: AttendanceDay): AttendanceStatus | undefined {
   if (day.kind === 'RECORDED') return day.record.status
   if (day.kind === 'UNRECORDED') return day.status
   return undefined
@@ -272,7 +273,7 @@ function sortHistory(days: readonly AttendanceDay[], sortBy: HistorySort, direct
 }
 
 /** Halaman melewati akhir dijepit ke halaman terakhir; hasil kosong selalu page 1. */
-function paginate<T>(items: readonly T[], page: number, pageSize: number): Page<T> {
+export function paginate<T>(items: readonly T[], page: number, pageSize: number): Page<T> {
   const pages = Math.max(1, Math.ceil(items.length / pageSize))
   const current = Math.min(Math.max(1, page), pages)
   return { items: items.slice((current - 1) * pageSize, current * pageSize), page: current, pageSize, totalItems: items.length }

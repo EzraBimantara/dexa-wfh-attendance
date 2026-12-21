@@ -11,7 +11,7 @@ import {
   assertOfficeEmail, avatarNotFound, duplicateFields, employeeConflict, employeeDto, employeeNotFound, employeePage, invalidDivision,
   isId, parseListQuery, type Division, type Employee, type EmployeeRow, type EmployeeValues, type NewEmployee, type Page,
 } from './employee-rules'
-import { isAvatarKey, newAvatarKey, type AcceptedPhoto } from './photo'
+import { avatarUrl, isAvatarKey, newAvatarKey, type AcceptedPhoto } from './photo'
 
 interface Queryable {
   query(sql: string, parameters?: unknown[]): Promise<unknown>
@@ -28,6 +28,7 @@ interface LockedRow {
 interface InsertResult { readonly insertId: number | string }
 
 export interface Avatar { readonly bytes: Buffer; readonly mime: string; readonly etag: string }
+export interface EmployeeIdentity { readonly name: string; readonly avatarUrl: string | null }
 
 const EMPLOYEE_SELECT = `SELECT e.id, e.nik, u.name, u.email, e.division_id AS divisionId, d.code AS divisionCode,
   d.name AS divisionName, u.is_active AS active, (e.avatar_storage_key IS NOT NULL) AS hasAvatar, e.city,
@@ -129,6 +130,22 @@ export class EmployeesService {
     const scope = await rows<EmployeeRow>(this.dataSource,
       `${EMPLOYEE_SELECT} WHERE ${['e.deleted_at IS NULL', ...where.sql].join(' AND ')}`, where.parameters)
     return employeePage(scope.map(row => employeeDto(row, this.config.apiBaseUrl)), filter)
+  }
+
+  /**
+   * Proyeksi identitas minimal untuk monitoring HRD: nama dan avatarUrl per ID tepercaya dari proses monitoring
+   * (bukan dari client). Satu query untuk seluruh ID, termasuk soft delete; email dan kolom lain tidak dibaca.
+   */
+  async identities(ids: readonly string[]): Promise<Map<string, EmployeeIdentity>> {
+    const unique = [...new Set(ids)].filter(isId)
+    if (!unique.length) return new Map()
+    const found = await rows<{ id: string | number; name: string; hasAvatar: number | string; updatedAt: Date }>(this.dataSource,
+      `SELECT e.id, u.name, (e.avatar_storage_key IS NOT NULL) AS hasAvatar, e.updated_at AS updatedAt
+       FROM employees e JOIN users u ON u.id = e.user_id WHERE e.id IN (${unique.map(() => '?').join(', ')})`, unique)
+    return new Map(found.map(row => {
+      const id = String(row.id)
+      return [id, { name: row.name, avatarUrl: avatarUrl(this.config.apiBaseUrl, id, Number(row.hasAvatar) === 1, row.updatedAt) }]
+    }))
   }
 
   /** Termasuk karyawan soft delete (riwayat tetap dapat dibaca HRD). */

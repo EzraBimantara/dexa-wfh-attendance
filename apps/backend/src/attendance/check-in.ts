@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
 import { ApiException } from '../common/errors'
 import { wibDate } from '../common/wib'
 import { payloadSha256 } from '../database/seed-data'
@@ -125,6 +126,11 @@ export function newEvidenceKey(mime: PhotoMime, now: Date): string {
 
 export function isEvidenceKey(key: unknown): key is string {
   return typeof key === 'string' && EVIDENCE_KEY.test(key)
+}
+
+/** File bukti untuk key server (sudah lolos isEvidenceKey). Path client tidak pernah dipakai. */
+export function evidencePath(storageRoot: string, key: string): string {
+  return join(storageRoot, ...key.split('/'))
 }
 
 /** Duplicate key absensi (race setelah pre-check). UNIQUE foto dan error DB lain tidak dipetakan sehingga tetap 500. */
