@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { CookieOptions } from '../common/http'
+import { avatarUrl } from '../employees/photo'
 
 export type Role = 'EMPLOYEE' | 'ADMIN_HRD'
 
@@ -74,6 +75,9 @@ export interface AccountRow {
   readonly isActive: number | boolean
   readonly employeeId: string | null
   readonly employeeDeletedAt: Date | null
+  /** 1 bila employees.avatar_storage_key terisi (kolom key sendiri tidak dibaca). */
+  readonly hasAvatar: number | string | null
+  readonly employeeUpdatedAt: Date | null
 }
 
 export interface SessionRow extends AccountRow {
@@ -83,20 +87,22 @@ export interface SessionRow extends AccountRow {
 
 /**
  * Akun yang boleh memiliki sesi: aktif; EMPLOYEE wajib punya baris employees yang belum soft delete,
- * ADMIN_HRD tanpa employee. avatarUrl null: route avatar B0 §5 dan upload belum ada sebelum B3/B4.
+ * ADMIN_HRD tanpa employee. avatarUrl dihitung sama dengan DTO Employee (B0 §6), HRD selalu null.
  */
-export function activeUser(row: AccountRow): User | null {
+export function activeUser(row: AccountRow, apiBaseUrl: string): User | null {
   if (Number(row.isActive) !== 1) return null
-  const identity = { id: String(row.id), name: row.name, email: row.email, avatarUrl: null }
-  if (row.role === 'ADMIN_HRD') return { ...identity, role: 'ADMIN_HRD', employeeId: null }
+  const identity = { id: String(row.id), name: row.name, email: row.email }
+  if (row.role === 'ADMIN_HRD') return { ...identity, avatarUrl: null, role: 'ADMIN_HRD', employeeId: null }
   if (row.role === 'EMPLOYEE' && row.employeeId !== null && row.employeeDeletedAt === null) {
-    return { ...identity, role: 'EMPLOYEE', employeeId: String(row.employeeId) }
+    const employeeId = String(row.employeeId)
+    const avatar = row.employeeUpdatedAt ? avatarUrl(apiBaseUrl, employeeId, Number(row.hasAvatar) === 1, row.employeeUpdatedAt) : null
+    return { ...identity, avatarUrl: avatar, role: 'EMPLOYEE', employeeId }
   }
   return null
 }
 
 /** Syarat B0 §3: sesi ada, belum dicabut, belum kedaluwarsa menurut waktu server, dan akunnya masih aktif. */
-export function sessionUser(row: SessionRow | undefined, now: Date): User | null {
+export function sessionUser(row: SessionRow | undefined, now: Date, apiBaseUrl: string): User | null {
   if (!row || row.revokedAt !== null || row.expiresAt.getTime() <= now.getTime()) return null
-  return activeUser(row)
+  return activeUser(row, apiBaseUrl)
 }

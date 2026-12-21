@@ -50,17 +50,25 @@ test('token sesi 32 byte base64url, DB hanya SHA-256, CSRF HMAC stabil per sesi 
   }
 })
 
+const BASE = 'http://127.0.0.1:3000/api'
+
 function sessionRow(overrides: Partial<SessionRow> = {}): SessionRow {
   return {
     id: '2', role: 'EMPLOYEE', email: NADIA_USER.email, name: NADIA_USER.name, isActive: 1, employeeId: '1', employeeDeletedAt: null,
+    hasAvatar: 0, employeeUpdatedAt: new Date('2026-12-20T03:00:00.123Z'),
     expiresAt: new Date(NOW.getTime() + 60_000), revokedAt: null, ...overrides,
   }
 }
 
 test('sesi: hanya sesi tersimpan, belum dicabut, belum kedaluwarsa dan milik akun aktif yang menghasilkan User', () => {
-  assert.deepEqual(sessionUser(sessionRow(), NOW), NADIA_USER)
-  const hrd = sessionRow({ id: '18', role: 'ADMIN_HRD', email: RATNA_USER.email, name: RATNA_USER.name, employeeId: null })
-  assert.deepEqual(sessionUser(hrd, NOW), RATNA_USER)
+  assert.deepEqual(sessionUser(sessionRow(), NOW, BASE), NADIA_USER)
+  const hrd = sessionRow({ id: '18', role: 'ADMIN_HRD', email: RATNA_USER.email, name: RATNA_USER.name, employeeId: null,
+    hasAvatar: null, employeeUpdatedAt: null })
+  assert.deepEqual(sessionUser(hrd, NOW, BASE), RATNA_USER)
+  // avatarUrl B0 §6 (bukan lagi selalu null): employees.id dan updated_at ms; BIGINT expression bisa berupa string '1'.
+  for (const hasAvatar of [1, '1']) {
+    assert.equal(sessionUser(sessionRow({ hasAvatar }), NOW, BASE)?.avatarUrl, `${BASE}/employees/1/avatar?v=1797735600123`)
+  }
   const rejected: Record<string, SessionRow | undefined> = {
     'tidak ada': undefined,
     dicabut: sessionRow({ revokedAt: new Date(NOW.getTime() - 1) }),
@@ -71,8 +79,8 @@ test('sesi: hanya sesi tersimpan, belum dicabut, belum kedaluwarsa dan milik aku
     'EMPLOYEE tanpa baris employees': sessionRow({ employeeId: null }),
     'role tidak dikenal': sessionRow({ role: 'ROOT' }),
   }
-  for (const [label, row] of Object.entries(rejected)) assert.equal(sessionUser(row, NOW), null, label)
-  assert.equal(activeUser({ ...sessionRow(), isActive: true })?.role, 'EMPLOYEE')
+  for (const [label, row] of Object.entries(rejected)) assert.equal(sessionUser(row, NOW, BASE), null, label)
+  assert.equal(activeUser({ ...sessionRow(), isActive: true }, BASE)?.role, 'EMPLOYEE')
 })
 
 // Controller khusus test: tidak didaftarkan di aplikasi, hanya membawa metadata route.
@@ -174,7 +182,7 @@ test('error: ErrorBody B0 tanpa detail internal; body rusak 422, kecuali login 4
   assert.ok(isApiPath('/api/auth/me') && isApiPath('/api') && !isApiPath('/health') && !isApiPath('/apix'))
 })
 
-test('revokeUserSessions (untuk B3) mencabut semua sesi aktif user lewat query runner transaksi pemanggil', async () => {
+test('revokeUserSessions mencabut semua sesi aktif user lewat manager transaksi pemanggil', async () => {
   const calls: unknown[][] = []
   await revokeUserSessions({ query: async (sql: string, parameters?: unknown[]) => calls.push([sql, parameters]) }, '2', NOW)
   assert.deepEqual(calls, [['UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL', [NOW, '2']]])

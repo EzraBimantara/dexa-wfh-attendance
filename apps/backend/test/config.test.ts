@@ -14,6 +14,7 @@ const ENV = {
   DB_MONITOR_USER: 'dexa_monitor', DB_MONITOR_PASSWORD: 'secret-monitor',
   SEED_EMPLOYEE_PASSWORD: 'secret-employee', SEED_HRD_PASSWORD: 'secret-hrd',
   WEB_ORIGIN: 'http://127.0.0.1:5173', CSRF_SECRET: 'secret-csrf-0123456789abcdefghijklmnopqrstuv',
+  API_BASE_URL: 'https://wfh.dexa.example/api', OFFICE_EMAIL_DOMAIN: 'dexa.example',
 }
 
 function secretsIn(config: unknown): string[] {
@@ -64,6 +65,23 @@ test('WEB_ORIGIN dan CSRF_SECRET wajib di production; development memakai origin
     assert.throws(() => loadApiConfig({ ...ENV, WEB_ORIGIN: origin }), /WEB_ORIGIN harus origin http\(s\)/)
   }
   assert.throws(() => loadApiConfig({ ...ENV, CSRF_SECRET: 'pendek' }), /CSRF_SECRET harus 32–1024 karakter/)
+})
+
+test('API_BASE_URL dan OFFICE_EMAIL_DOMAIN wajib di production; development memakai API lokal dan dexa.example', () => {
+  const base = Object.fromEntries(Object.entries(ENV).filter(([name]) => name !== 'API_BASE_URL' && name !== 'OFFICE_EMAIL_DOMAIN'))
+  assert.throws(() => loadApiConfig({ ...base, NODE_ENV: 'production' }), /API_BASE_URL wajib diisi.*OFFICE_EMAIL_DOMAIN wajib diisi/)
+  assert.deepEqual(
+    [loadApiConfig(base).apiBaseUrl, loadApiConfig({ ...base, API_PORT: '3100' }).apiBaseUrl, loadApiConfig(base).officeEmailDomain],
+    ['http://127.0.0.1:3000/api', 'http://127.0.0.1:3100/api', 'dexa.example'],
+  )
+  const production = loadApiConfig({ ...ENV, NODE_ENV: 'production' })
+  assert.deepEqual([production.apiBaseUrl, production.officeEmailDomain], [ENV.API_BASE_URL, ENV.OFFICE_EMAIL_DOMAIN])
+  for (const url of ['http://127.0.0.1:3000/api/', 'http://127.0.0.1:3000/api?x=1', 'http://127.0.0.1:3000/api#a', 'ftp://h/api', '/api', 'http://u:p@h/api']) {
+    assert.throws(() => loadApiConfig({ ...ENV, API_BASE_URL: url }), /API_BASE_URL harus URL http\(s\)/, url)
+  }
+  for (const domain of ['@dexa.example', 'Dexa.Example', 'dexa', 'dexa..example', '-dexa.example', 'dexa.example.']) {
+    assert.throws(() => loadApiConfig({ ...ENV, OFFICE_EMAIL_DOMAIN: domain }), /OFFICE_EMAIL_DOMAIN harus nama domain/, domain)
+  }
 })
 
 test('.env dibaca dari root package backend dan tetap diabaikan Git; .env.example tanpa secret', () => {

@@ -8,6 +8,8 @@ import { AuthService } from './auth/auth.service'
 import { ApiExceptionFilter } from './common/errors'
 import { API_CONFIG, type ApiConfig } from './config'
 import { databaseModule } from './database/nest'
+import { EmployeesController } from './employees/employees.controller'
+import { EmployeesService } from './employees/employees.service'
 import { HealthController } from './health.controller'
 import { MONITORING_CLIENT } from './monitoring/contract'
 
@@ -25,10 +27,11 @@ export class AppModule {
           options: { host: config.monitoring.host, port: config.monitoring.port },
         }]),
       ],
-      controllers: [HealthController, AuthController],
+      controllers: [HealthController, AuthController, EmployeesController],
       providers: [
         { provide: API_CONFIG, useValue: config },
         AuthService,
+        EmployeesService,
         // Semua route wajib sesi kecuali ditandai @Public() atau @OptionalSession().
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },
