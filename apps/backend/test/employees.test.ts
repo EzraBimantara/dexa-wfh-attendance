@@ -1,19 +1,30 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { crc32 } from 'node:zlib'
+import { crc32, deflateSync } from 'node:zlib'
+import sharp from 'sharp'
 import { ApiException } from '../src/common/errors'
 import { syntheticEvidencePng } from '../src/database/seed-data'
 import {
   assertOfficeEmail, duplicateFields, employeeConflict, employeeDto, employeePage, isId, parseEmployeeChanges, parseListQuery,
   parseNewEmployee, type Employee, type EmployeeRow,
 } from '../src/employees/employee-rules'
-import { PROFILE_PHOTO_MAX_BYTES, acceptPhoto, avatarUrl, inspectPhoto, isAvatarKey, newAvatarKey } from '../src/employees/photo'
+import { PHOTO_MAX_PIXELS, PROFILE_PHOTO_MAX_BYTES, acceptPhoto, avatarUrl, inspectPhoto, isAvatarKey, newAvatarKey } from '../src/employees/photo'
 
 const BASE = 'http://127.0.0.1:3000/api'
 
 function rejection(run: () => unknown): { status: number; code: string; fields?: Readonly<Record<string, readonly string[]>> } {
   try {
     run()
+  } catch (error) {
+    assert.ok(error instanceof ApiException, String(error))
+    return { status: error.getStatus(), code: error.body.code, ...(error.body.fields && { fields: error.body.fields }) }
+  }
+  assert.fail('tidak ditolak')
+}
+
+async function rejected(run: () => Promise<unknown>): Promise<{ status: number; code: string; fields?: Readonly<Record<string, readonly string[]>> }> {
+  try {
+    await run()
   } catch (error) {
     assert.ok(error instanceof ApiException, String(error))
     return { status: error.getStatus(), code: error.body.code, ...(error.body.fields && { fields: error.body.fields }) }
@@ -151,38 +162,79 @@ function chunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([length, body, checksum])
 }
 
-// JPEG struktural: SOI, APP0, SOF0 1×1, SOS, data entropy, EOI. Decoder tidak dipakai server.
-const JPEG = Buffer.from([
+// JPEG struktural: SOI, APP0, SOF0 1×1, SOS, data entropy, EOI, tanpa tabel kuantisasi dan Huffman. Lolos
+// pemeriksaan container, tetapi piksel tidak bisa di-decode.
+const STRUCTURAL_JPEG = Buffer.from([
   0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
   0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01, 0x01, 0x11, 0x00,
   0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0xd2, 0xcf, 0x20, 0xff, 0xd9,
 ])
 
-test('foto profil: isi JPEG/PNG utuh diterima; kosong, bukan gambar, terpotong atau CRC rusak ditolak', () => {
+/** Data IDAT diganti dan CRC dihitung ulang, sehingga struktur container PNG tetap utuh. */
+function replaceIdat(png: Buffer, replace: (data: Buffer) => Buffer): Buffer {
+  const chunks = [png.subarray(0, 8)]
+  for (let offset = 8; offset + 12 <= png.length;) {
+    const length = png.readUInt32BE(offset)
+    const type = png.toString('latin1', offset + 4, offset + 8)
+    const data = png.subarray(offset + 8, offset + 8 + length)
+    chunks.push(chunk(type, type === 'IDAT' ? replace(data) : data))
+    offset += 12 + length
+  }
+  return Buffer.concat(chunks)
+}
+
+/** PNG grayscale 1-bit kosong: file beberapa KB dengan dimensi besar (bom dekompresi kecil). */
+function blankPng(width: number, height: number): Buffer {
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
+  header[8] = 1
+  const rows = Buffer.alloc((Math.ceil(width / 8) + 1) * height)
+  return Buffer.concat([syntheticEvidencePng(1).subarray(0, 8), chunk('IHDR', header), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))])
+}
+
+test('foto: JPEG/PNG yang ter-decode penuh diterima; kosong, bukan JPEG/PNG, rusak, terpotong atau melewati batas piksel ditolak', async () => {
   const png = syntheticEvidencePng(10)
-  assert.deepEqual(inspectPhoto(png), { ok: true, mime: 'image/png', width: 64, height: 64 })
-  assert.deepEqual(inspectPhoto(JPEG), { ok: true, mime: 'image/jpeg', width: 1, height: 1 })
+  const jpeg = await sharp(png).jpeg({ quality: 90 }).toBuffer()
+  assert.deepEqual(await inspectPhoto(png), { ok: true, mime: 'image/png', width: 64, height: 64 })
+  assert.deepEqual(await inspectPhoto(jpeg), { ok: true, mime: 'image/jpeg', width: 64, height: 64 })
+  const limitRows = PHOTO_MAX_PIXELS / 10_000
+  assert.deepEqual(await inspectPhoto(blankPng(10_000, limitRows)), { ok: true, mime: 'image/png', width: 10_000, height: limitRows }, 'tepat batas piksel')
   const corruptCrc = Buffer.from(png)
   corruptCrc[30] = (corruptCrc[30] ?? 0) ^ 0xff
+  const invalidBlock = (data: Buffer): Buffer => { const copy = Buffer.from(data); copy[2] = (copy[2] ?? 0) | 0x06; return copy }
+  const sos = jpeg.indexOf(Buffer.from([0xff, 0xda]))
   const issues: [string, Buffer, string][] = [
     ['kosong', Buffer.alloc(0), 'EMPTY'],
     ['teks dengan nama .png', Buffer.from('bukan gambar'), 'UNSUPPORTED_TYPE'],
     ['GIF', Buffer.from('GIF89a\x01\x00\x01\x00', 'latin1'), 'UNSUPPORTED_TYPE'],
+    ['WebP valid', await sharp(png).webp().toBuffer(), 'UNSUPPORTED_TYPE'],
+    // Container rusak: ditolak sebelum decode.
     ['PNG terpotong', png.subarray(0, png.length - 20), 'UNREADABLE'],
     ['PNG CRC rusak', corruptCrc, 'UNREADABLE'],
     ['PNG tanpa IDAT', Buffer.concat([png.subarray(0, 33), chunk('IEND', Buffer.alloc(0))]), 'UNREADABLE'],
     ['PNG hanya signature', png.subarray(0, 8), 'UNREADABLE'],
-    ['JPEG tanpa EOI', JPEG.subarray(0, JPEG.length - 2), 'UNREADABLE'],
-    ['JPEG scan sebelum frame', Buffer.concat([JPEG.subarray(0, 20), JPEG.subarray(33)]), 'UNREADABLE'],
+    ['JPEG terpotong tanpa EOI', jpeg.subarray(0, jpeg.length - 2), 'UNREADABLE'],
+    ['JPEG scan sebelum frame', Buffer.concat([STRUCTURAL_JPEG.subarray(0, 20), STRUCTURAL_JPEG.subarray(33)]), 'UNREADABLE'],
     ['JPEG hanya magic byte', Buffer.from([0xff, 0xd8, 0xff]), 'UNREADABLE'],
+    // Container utuh, piksel gagal di-decode sharp.
+    ['PNG IDAT rusak dengan CRC benar', replaceIdat(png, invalidBlock), 'UNREADABLE'],
+    ['PNG IDAT terpotong dengan CRC benar', replaceIdat(png, data => data.subarray(0, data.length >> 1)), 'UNREADABLE'],
+    ['JPEG tanpa tabel kuantisasi dan Huffman', STRUCTURAL_JPEG, 'UNREADABLE'],
+    ['JPEG terpotong dengan EOI', Buffer.concat([jpeg.subarray(0, sos + ((jpeg.length - sos) >> 1)), Buffer.from([0xff, 0xd9])]), 'UNREADABLE'],
+    ['PNG satu baris di atas batas piksel', blankPng(10_000, limitRows + 1), 'UNREADABLE'],
   ]
-  for (const [label, bytes, issue] of issues) assert.deepEqual(inspectPhoto(bytes), { ok: false, issue }, label)
+  for (const [label, bytes, issue] of issues) assert.deepEqual(await inspectPhoto(bytes), { ok: false, issue }, label)
 
-  assert.equal(acceptPhoto(undefined), null)
-  assert.deepEqual(acceptPhoto({ buffer: png }), { bytes: png, mime: 'image/png' })
-  assert.deepEqual(rejection(() => acceptPhoto({ buffer: Buffer.from('x') })),
+  assert.equal(await acceptPhoto(undefined), null)
+  // MIME dan nama file dari client diabaikan; jenis dibaca dari isi.
+  const upload = { buffer: png, mimetype: 'image/jpeg', originalname: 'foto.jpg' }
+  assert.deepEqual(await acceptPhoto(upload), { bytes: png, mime: 'image/png' })
+  assert.deepEqual(await rejected(() => acceptPhoto({ buffer: Buffer.from('x') })),
     { status: 422, code: 'INVALID_PHOTO', fields: { profilePhoto: ['Gunakan foto berformat JPG atau PNG.'] } })
-  assert.deepEqual(rejection(() => acceptPhoto({ buffer: Buffer.alloc(PROFILE_PHOTO_MAX_BYTES + 1) })),
+  assert.deepEqual(await rejected(() => acceptPhoto({ buffer: replaceIdat(png, invalidBlock) })),
+    { status: 422, code: 'INVALID_PHOTO', fields: { profilePhoto: ['Foto tidak dapat dibaca. Pilih file lain.'] } })
+  assert.deepEqual(await rejected(() => acceptPhoto({ buffer: Buffer.alloc(PROFILE_PHOTO_MAX_BYTES + 1) })),
     { status: 413, code: 'PHOTO_TOO_LARGE', fields: { profilePhoto: ['Ukuran foto profil maksimal 2 MB.'] } })
 })
 

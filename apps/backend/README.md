@@ -1,4 +1,4 @@
-# Dexa WFH · Backend (B1–B3)
+# Dexa WFH · Backend (B1–B4)
 
 Dua proses NestJS 11 dengan satu MySQL 8.4, sesuai [ERD](../../docs/backend/erd.md) dan [kontrak](../../docs/api/contract.md):
 - `api` adalah HTTP `127.0.0.1:3000`: `GET /health`, route `/api/auth/*`, `/api/divisions` dan `/api/employees*`.
@@ -134,7 +134,11 @@ Route API memakai prefix `/api`, misalnya base URL `http://127.0.0.1:3000/api`. 
 - Semua route memakai guard B2. Origin, sesi, `X-CSRF-Token` dan role diperiksa sebelum body multipart dibaca. Status dan ErrorBody mengikuti B0 §8 dan §10. Konflik NIK/email menjadi 409 `EMPLOYEE_CONFLICT`; error DB lain tetap 500.
 - Create, update, deaktivasi, reaktivasi dan soft delete masing-masing satu transaksi atas `users`, `employees`, `employee_active_periods` dan pencabutan `sessions`, mengikuti aturan ERD. Soft delete memakai UPDATE; absensi, foto bukti dan avatar tetap.
 - Akun baru selalu EMPLOYEE dengan `password_hash` NULL, sehingga belum bisa login sampai password disiapkan operator. B3 tidak menyediakan endpoint password.
-- Foto profil JPEG/PNG maksimal 2 MiB, dibatasi saat upload. Isi diperiksa dari byte: magic byte, dimensi, PNG utuh sampai IEND dengan CRC benar, JPEG dengan frame, scan dan EOI. Tidak ada decoding piksel.
+- Foto profil JPEG/PNG maksimal 2 MiB, dibatasi saat upload. Isi diperiksa dari byte dengan helper `inspectPhoto` di `src/employees/photo.ts`, yang juga dipakai foto bukti B4:
+  - Magic byte dan dimensi.
+  - Container: PNG utuh sampai IEND dengan CRC benar; JPEG dengan frame, scan dan EOI.
+  - Decode seluruh piksel dengan `sharp` (`failOn: 'warning'`, maksimal 50 megapiksel), tanpa menyimpan hasil decode. Gagal decode → `UNREADABLE`.
+  - Tidak ada kompresi, resize atau thumbnail; file disimpan apa adanya.
 - File avatar disimpan privat di `storage/avatars/<uuid>.<ext>` tanpa menimpa. File baru dihapus bila transaksi gagal, dan avatar lama dihapus setelah commit. Folder storage tidak dilayani sebagai static.
 - `avatarUrl` = `API_BASE_URL/employees/{id}/avatar?v={updatedAt ms}`, sama di DTO Employee dan `auth.me`. `OFFICE_EMAIL_DOMAIN` menentukan domain email karyawan. Keduanya punya default development di [.env.example](.env.example).
 
@@ -143,9 +147,67 @@ Route API memakai prefix `/api`, misalnya base URL `http://127.0.0.1:3000/api`. 
 - `use-profile-photo` sudah menyalin `avatarUrl` ke cache `auth.me`. Setelah `employees.update` oleh HRD, invalidasi list dan detail. Pengguna yang dinonaktifkan atau dihapus menerima 401 pada request berikutnya.
 - Error foto profil memakai `fields.profilePhoto` (B0). Mock masih memakai `fields.photo`, tetapi `EmployeeForm` sudah membaca `profilePhoto`.
 
-## Batas B3
+## Absensi WFH (B4)
+
+| Route | Akses | Respons |
+|---|---|---|
+| `GET /api/attendance/state` | EMPLOYEE | 200 `AttendanceState` hari ini (WIB) dengan `serverNow` |
+| `GET /api/attendance/calendar?month=YYYY-MM` | EMPLOYEE | 200 `AttendanceDay[]` untuk seluruh tanggal bulan itu |
+| `GET /api/attendance/history?month=YYYY-MM` | EMPLOYEE | 200 `Page<AttendanceDay>`. Query `page`, `pageSize` (1–100, default 10), `search`, `status`, `sortBy` (`date`/`lateMinutes`) + `direction` |
+| `POST /api/attendance` | EMPLOYEE | 201 `AttendanceRecord`. Multipart `photo`, `latitude`, `longitude`, `accuracyMeters`, `capturedAt` (ISO dengan zona waktu), header `Idempotency-Key` |
+| `GET /api/attendance/:id/receipt` | EMPLOYEE pemilik | 200 `AttendanceRecord`, metadata saja |
+
+- Jam resmi adalah jam server WIB, Senin–Jumat:
+  - 06.00.00–08.00.00 → `HADIR` dengan 0 menit.
+  - 08.00.01–16.59.59 → `TERLAMBAT` floor(detik/60), minimal 1 menit.
+  - Sebelum 06.00, mulai 17.00 atau akhir pekan → 422 `ATTENDANCE_WINDOW_CLOSED`.
+  - Tanggal, status dan menit diambil dari satu `now` sesudah lock dan penyimpanan file. Request yang melewati 17.00 atau tengah malam ditolak, tidak dicatat ke tanggal baru.
+- Tanggal sebelum `eligible_from` atau di luar periode aktif menghasilkan 422 `NOT_ELIGIBLE`, dan kalender menampilkannya sebagai `INELIGIBLE`.
+- Kalender dan riwayat memakai tiga query per bulan, tanpa query per tanggal. Riwayat hanya berisi hari kerja eligible sampai hari ini. `CLOSED_TODAY` hanya muncul tanpa filter status.
+- Submit (B0 §7) berjalan dalam satu transaksi dengan urutan:
+  1. Lock baris `employees` + `users` (`FOR UPDATE`).
+  2. Periksa ulang sesi, akun aktif dan kepemilikan.
+  3. Cek replay `(employee, Idempotency-Key)`.
+  4. Tulis file.
+  5. Cek eligible.
+  6. Cek sudah absen → 409 `ALREADY_CHECKED_IN`.
+  7. Cek jendela waktu.
+  8. INSERT.
+- Idempotency:
+  - Key dan fingerprint sama → 201 dengan body asli dan `Idempotency-Replayed: true`, juga sesudah 17.00.
+  - Key sama dengan fingerprint berbeda → 409 `IDEMPOTENCY_KEY_REUSED`.
+  - Fingerprint = SHA-256 byte foto + lokasi ternormalisasi (B0).
+  - UNIQUE (employee, tanggal) dan (employee, key) menjadi pengaman akhir. Error DB lain tetap 500.
+- Field multipart harus tunggal dan diparse ketat:
+  - Desimal; latitude −90..90; longitude −180..180; akurasi ≥ 0; instant ISO dengan zona waktu. Nilai nol valid.
+  - Tidak ada radius kantor, batas akurasi atau usia lokasi, geocoding, maupun pengenalan wajah.
+  - `locationLabel` hanya label kasar `Lokasi perangkat · akurasi ±N m`.
+- Foto bukti wajib JPEG/PNG, maksimal 5 MiB (5.242.880 byte). Satu byte lebih → 413 `PHOTO_TOO_LARGE`.
+  - Isi diperiksa dengan helper foto B3 (container dan decode `sharp`). MIME dan nama file dari client diabaikan; file tidak valid → 422 `INVALID_PHOTO`.
+  - File disimpan privat di `storage/attendance/YYYY/MM/<uuid>.<ext>` dengan nama buatan server, terpisah dari avatar.
+  - File percobaan dihapus bila transaksi gagal. Bila kegagalan terjadi sesudah INSERT, DB diperiksa dulu, sehingga bukti yang sudah dirujuk tidak pernah dihapus.
+- Respons dan log tidak memuat koordinat, foto, path, storage key, fingerprint atau token. Tidak ada route biner foto untuk karyawan. Koordinat, key, MIME dan ukuran foto tersimpan di DB untuk B5 (HRD).
+- CORS mengizinkan header `Idempotency-Key` dan mengekspos `Idempotency-Replayed`. Jam dan root storage hanya bisa diganti test lewat `AppModule.register(…, attendance)`; `main.ts` selalu memakai jam server.
+
+**Pemetaan adapter HTTP (B6)**
+- `attendance.submit` mengirim multipart: `photo` sebagai Blob dan nilai lokasi sebagai string. `idempotencyKey` dikirim sebagai header `Idempotency-Key`.
+- Error `fields.latitude` … `fields.capturedAt` dipetakan ke `location.<nama>`, dan `fields['Idempotency-Key']` ke `idempotencyKey`.
+- `sort.field` dan `sort.direction` pada `ListQuery` riwayat menjadi query `sortBy` dan `direction`, sama seperti daftar karyawan B3. Ekspor memakai `pageSize=100`.
+- Instant dikirim sebagai ISO UTC (`…Z`). Mock memakai `+07:00` untuk `opensAt` dan `cutoffAt`; instannya sama.
+- 403 `FORBIDDEN` memakai pesan B2, bukan pesan mock.
+
+## Batas B4
 
 - Respons health 200 berisi status api, DB dan monitoring. Bila salah satunya belum siap, respons 503 `{"status":"degraded",…}` tanpa detail error. Monitoring hanya menangani `monitoring.ping`.
 - Search, sort dan pagination karyawan dihitung di memori atas seluruh hasil filter SQL. Cara ini menjaga collator numerik B0 (EMP-2 sebelum EMP-10) dan cukup untuk ukuran master karyawan.
-- Belum ada CRUD divisi, provisioning password, endpoint absensi, query monitoring bisnis, rate limiting login, pembersihan sesi kedaluwarsa, maupun integrasi HTTP React.
+- Validasi foto memakai level `failOn: 'warning'` yang dianjurkan `sharp` untuk input tidak tepercaya:
+  - Sebagian JPEG kamera dengan warning libjpeg yang tidak berbahaya juga ditolak; pengguna dapat mengambil ulang atau memilih file lain.
+  - Gambar di atas 50 megapiksel ditolak, sedangkan frontend belum memeriksa batas ini.
+- File bukti tanpa rujukan DB bisa tertinggal bila proses mati antara penulisan file dan commit, atau bila pemeriksaan DB sesudah INSERT gagal. File tersebut aman dihapus manual; belum ada job pembersihan.
+- Tidak ada check-out; hanya satu check-in per hari kerja.
+- Belum ada DB test terisolasi, jadi dua hal dicatat untuk final integration testing:
+  - Race dua submit dengan pemenang yang benar-benar commit (pihak kalah → 409 atau replay).
+  - Persistensi record dan file bukti setelah restart.
+  - Yang sudah teruji: serialisasi lock dengan dua koneksi nyata yang di-rollback, dan alur duplicate key lewat injeksi error.
+- Belum ada CRUD divisi, provisioning password, query monitoring bisnis (B5), rate limiting login, pembersihan sesi kedaluwarsa, maupun integrasi HTTP React.
 - `down()` pada migration hanya untuk rollback eksplisit dan sengaja tidak punya script npm.

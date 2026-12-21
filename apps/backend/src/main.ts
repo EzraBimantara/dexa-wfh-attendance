@@ -3,10 +3,10 @@ import { Logger } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { AppModule } from './app.module'
-import { CSRF_HEADER } from './auth/session'
 import { runEntrypoint } from './common/entrypoint'
 import { API_PREFIX, type HttpResponse } from './common/http'
 import { loadApiConfig } from './config'
+import { corsOptions } from './cors'
 import { connectDatabase } from './database/connection'
 
 /** B1 hanya membuka HTTP di loopback. */
@@ -27,12 +27,7 @@ async function main(): Promise<void> {
     // Route API relatif terhadap VITE_API_BASE_URL (…/api). GET /health B1 tetap di root.
     app.setGlobalPrefix(API_PREFIX, { exclude: ['health'] })
     // Cookie lintas origin hanya untuk origin web yang dikonfigurasi: tanpa wildcard atau refleksi Origin.
-    app.enableCors({
-      origin: [config.webOrigin],
-      credentials: true,
-      allowedHeaders: ['Content-Type', CSRF_HEADER],
-      exposedHeaders: [CSRF_HEADER],
-    })
+    app.enableCors(corsOptions(config.webOrigin))
     // Respons API berisi data per pengguna dan token CSRF: jangan disimpan cache.
     app.use(`/${API_PREFIX}`, (_request: unknown, response: HttpResponse, next: () => void) => {
       response.setHeader('Cache-Control', 'no-store')
