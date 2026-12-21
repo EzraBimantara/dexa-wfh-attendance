@@ -208,9 +208,10 @@ function AttendanceSession({
     onClose={close} footer={footer} className="attendance-dialog">
     <AttendanceIdentity employee={employee} date={today ? formatLocalDate(today, 'long') : 'Memuat tanggal…'} time={time}
       context={DEMO_BUILD && demo ? 'Mode demo' : 'Absensi WFH'}
-      status={<Badge label={prediction.label} intent={prediction.intent} />} />
+      status={<Badge label={prediction.label} intent={prediction.intent} dot />} />
     <div className="attendance-dialog__requirements">
       <h3>Syarat absensi</h3>
+      <span className="attendance-dialog__progress" aria-hidden="true"><i style={{ width: `${met * 50}%` }} /></span>
       <span role="status">{requirementsLabel(met)}</span>
     </div>
     <div className="attendance-dialog__grid">

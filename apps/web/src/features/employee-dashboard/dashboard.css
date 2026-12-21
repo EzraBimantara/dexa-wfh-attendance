@@ -1,11 +1,13 @@
-/* Employee dashboard frame (04D #home): greeting, two balanced columns that stack when the
-   content is narrower than two 370 px cards plus the gap, and the "Ringkasan bulanan" block.
-   A container query on the page (not the viewport) accounts for the expanded/collapsed sidebar. */
-.employee-dashboard { container-type: inline-size; container-name: dashboard; font-variant-numeric: tabular-nums; }
+/* Employee dashboard frame (mockup 06 "Opsi A: kartu putih"): four white cards in one row on
+   wide screens (the clock card slightly wider), 2 × 2 from 1001 to 1340 px, one column below;
+   then the full-width calendar and the recent records. Breakpoints follow 06 (viewport). */
+.employee-dashboard { font-variant-numeric: tabular-nums; }
 .dashboard-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-cards); align-items: stretch; }
 .dashboard-row > * { min-width: 0; }
-@container dashboard (min-width: 764px) {
-  .dashboard-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1001px) and (max-width: 1340px) {
+  .dashboard-row--main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.dashboard-summary__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px;
-  margin: var(--space-section) 0 var(--space-heading); }
+@media (min-width: 1341px) {
+  .dashboard-row--main { grid-template-columns: minmax(330px, 1.18fr) repeat(3, minmax(0, 1fr)); }
+}
+.dashboard-calendar { margin-top: var(--space-cards); }

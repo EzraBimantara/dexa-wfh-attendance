@@ -2,17 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import {
-  ArrowDownUp, ArrowUpRight, BriefcaseBusiness, Building2, CalendarDays, CalendarX2, ChevronDown, CircleCheck,
-  Clock3, ClockAlert, Download, Eye, Hourglass, ListFilter, LoaderCircle, MapPin, Megaphone, Monitor, RefreshCw,
-  RotateCcw, Search, Settings, Target, UserCheck, Users, Wallet,
+  ArrowDownUp, ArrowUpRight, Building2, CalendarX2, CircleCheck,
+  Clock3, ClockAlert, Download, Eye, Hourglass, ListFilter, LoaderCircle, MapPin, RefreshCw,
+  RotateCcw, Search, Target, UserCheck, Users,
 } from 'lucide-react'
 import { ApiError } from '../../api/errors'
 import dekaWave from '../../assets/mascot/deka-wave.webp'
+import scene from '../../assets/illustrations/monitoring-scene.svg'
 import { Avatar } from '../../components/ui/Avatar'
 import { Badge } from '../../components/ui/Badge'
+import { divisionIcons } from '../../components/ui/division-icons'
 import type { BadgeIntent } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { DataTable } from '../../components/ui/DataTable'
+import { DatePicker } from '../../components/ui/DatePicker'
+import { Dropdown } from '../../components/ui/Dropdown'
 import type { DataTableColumn } from '../../components/ui/DataTable'
 import { Overlay } from '../../components/ui/Overlay'
 import { Pagination } from '../../components/ui/Pagination'
@@ -20,10 +24,13 @@ import { StatCard } from '../../components/ui/StatCard'
 import { attendanceRules } from '../../lib/attendance/rules'
 import { formatLocalDate, formatPercent, formatWibTime } from '../../lib/date-time/format'
 import { assertLocalDate, wibParts } from '../../lib/date-time/wib'
-import type { AttendanceDay, Division, LocalDate, MonitoringRow } from '../../types'
+import type { AttendanceDay, AttendanceStatus, LocalDate, MonitoringRow } from '../../types'
 import { useAuth } from '../auth/auth-context'
 import { isAbortError, isUnauthorized, queryIssue } from '../attendance/query-issue'
 import { downloadCsv } from '../employee-history/csv'
+import { Notice } from '../employees/components/AccountBadge'
+import { EmployeePanel } from '../employees/components/EmployeePanel'
+import { useNotice } from '../employees/use-notice'
 import { AttendanceTrend } from './components/AttendanceTrend'
 import { MonitoringDetail } from './components/MonitoringDetail'
 import type { DetailTarget } from './components/MonitoringDetail'
@@ -32,14 +39,10 @@ import {
   isTableFiltered, MONITORING_EXPORT_PAGE_SIZE, MONITORING_PAGE_SIZE, monitoringFilter, readMonitoringParams,
   SEARCH_MAX_LENGTH, sortOptions, statusOptions,
 } from './monitoring-params'
-import type { MonitoringParams } from './monitoring-params'
+import type { MonitoringParams, MonitoringSort } from './monitoring-params'
 import { useDivisions, useMonitoringBoundaryRefresh, useMonitoringList, useMonitoringSummary } from './queries'
 import './monitoring.css'
 
-// 04D division icons.
-const divisionIcons: Record<Division['code'], LucideIcon> = {
-  IT: Monitor, HR: Settings, FINANCE: Wallet, OPERATIONS: Megaphone, QA: Users, RND: BriefcaseBusiness, OTHER: Building2,
-}
 const hhmm = (time: string) => time.slice(0, 5).replace(':', '.')
 const none = <><span aria-hidden="true">—</span><span className="sr-only">Tidak ada</span></>
 
@@ -91,13 +94,17 @@ export function MonitoringPage() {
   const page = list.data
 
   const [detail, setDetail] = useState<DetailTarget | null>(null)
+  // Detail Karyawan (S4): the master's employee panel, opened from Detail absensi. Closing it
+  // returns to this page with its URL filters; focus goes back to the row's Detail button.
+  const [employeeId, setEmployeeId] = useState<string | null>(null)
+  const { notice, notify } = useNotice()
   const [guideOpen, setGuideOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
   const exportRun = useRef<AbortController | null>(null)
   const listTitle = useRef<HTMLHeadingElement>(null)
 
-  useEffect(() => onSessionEnd(() => { exportRun.current?.abort(); setDetail(null); setGuideOpen(false) }), [onSessionEnd])
+  useEffect(() => onSessionEnd(() => { exportRun.current?.abort(); setDetail(null); setEmployeeId(null); setGuideOpen(false) }), [onSessionEnd])
   useEffect(() => () => exportRun.current?.abort(), [])
   const unauthorized = [divisions.error, summary.error, list.error].some(isUnauthorized)
   useEffect(() => { if (unauthorized) recheckSession() }, [unauthorized, recheckSession])
@@ -228,6 +235,7 @@ export function MonitoringPage() {
 
   return <div className="hrd-monitoring">
     <section className="monitoring-welcome" aria-label="Sapaan">
+      <div className="monitoring-scene" aria-hidden="true"><img src={scene} alt="" /></div>
       <p className="monitoring-welcome__hello">Halo, {firstName}!</p>
       <p className="monitoring-welcome__brief" aria-live="polite">{brief}</p>
       <button type="button" className="monitoring-deka" aria-haspopup="dialog" onClick={() => setGuideOpen(true)}>
@@ -238,22 +246,12 @@ export function MonitoringPage() {
 
     <div className="monitoring-title">
       <h1 id="page-heading" tabIndex={-1}>Monitoring Absensi</h1>
-      <label className="monitoring-control monitoring-control--date">
-        <CalendarDays aria-hidden="true" size={16} />
-        <span className="monitoring-control__text">{date ? formatLocalDate(date, 'medium') : 'Memuat tanggal…'}</span>
-        <ChevronDown aria-hidden="true" size={15} />
-        <input type="date" aria-label="Tanggal monitoring" value={date ?? ''} min={range?.from} max={range?.today}
-          disabled={!range} onChange={event => changeDate(event.target.value)} />
-      </label>
-      <label className="monitoring-control monitoring-control--division">
-        <Building2 aria-hidden="true" size={16} />
-        <span className="sr-only">Divisi</span>
-        <select value={divisionId ?? ''} disabled={divisions.isPending} onChange={event => update({ division: event.target.value || null, page: null })}>
-          <option value="">Semua divisi</option>
-          {divisions.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-        <ChevronDown aria-hidden="true" size={15} />
-      </label>
+      <DatePicker className="monitoring-control monitoring-control--date" label="Tanggal monitoring" value={date ?? null}
+        min={range?.from} max={range?.today} today={range?.today} disabled={!range} onChange={changeDate} />
+      <Dropdown className="monitoring-control monitoring-control--division" label="Divisi" icon={Building2}
+        value={divisionId ?? ''} disabled={divisions.isPending} busy={divisions.isPending}
+        options={[{ value: '', label: 'Semua divisi' }, ...(divisions.data ?? []).map(item => ({ value: item.id, label: item.name }))]}
+        onChange={value => update({ division: value || null, page: null })} />
     </div>
 
     <div className="monitoring-stats" role="group" aria-label="Ringkasan absensi" aria-busy={summary.isFetching || undefined}>
@@ -266,7 +264,7 @@ export function MonitoringPage() {
         note={empty ? 'Tidak ada data absensi' : `Setelah ${cutoff} WIB`} loading={statLoading} error={statError} onRetry={retrySummary} />
       <StatCard label="Belum Absen" icon={Hourglass} value={data?.pending ?? null} note={pendingNote}
         loading={statLoading} error={statError} onRetry={retrySummary} />
-      <StatCard label="Ketepatan Waktu" icon={Target} variant="punctuality"
+      <StatCard label="Ketepatan Waktu" icon={Target}
         value={data && data.punctualityPct !== null ? formatPercent(data.punctualityPct) : null}
         note={data?.checkedIn ? `${data.onTime} dari ${data.checkedIn} tepat waktu` : 'Tidak ada data absensi'}
         loading={statLoading} error={statError} onRetry={retrySummary} />
@@ -286,23 +284,11 @@ export function MonitoringPage() {
             <input type="search" value={draft} maxLength={SEARCH_MAX_LENGTH} placeholder="Cari nama atau NIK"
               aria-label="Cari nama atau NIK" onChange={event => setDraft(event.target.value)} />
           </label>
-          <label className="monitoring-control monitoring-toolbar__status">
-            <ListFilter aria-hidden="true" size={16} />
-            <select value={params.status} aria-label="Status absensi"
-              onChange={event => changeFilter({ status: statusOptions.find(option => option.value === event.target.value)?.value ?? '' })}>
-              <option value="">Semua status</option>
-              {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
-            <ChevronDown aria-hidden="true" size={15} />
-          </label>
-          <label className="monitoring-control monitoring-toolbar__sort">
-            <ArrowDownUp aria-hidden="true" size={16} />
-            <select value={params.sort} aria-label="Urutkan waktu absen"
-              onChange={event => changeFilter({ sort: sortOptions.find(option => option.value === event.target.value)?.value ?? 'terbaru' })}>
-              {sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
-            <ChevronDown aria-hidden="true" size={15} />
-          </label>
+          <Dropdown<AttendanceStatus | ''> className="monitoring-control monitoring-toolbar__status" label="Status absensi" icon={ListFilter}
+            value={params.status} options={[{ value: '', label: 'Semua status' }, ...statusOptions]}
+            onChange={status => changeFilter({ status })} />
+          <Dropdown<MonitoringSort> className="monitoring-control monitoring-toolbar__sort" label="Urutkan waktu absen" icon={ArrowDownUp}
+            value={params.sort} options={sortOptions} onChange={sort => changeFilter({ sort })} />
           <button type="button" className="monitoring-control monitoring-toolbar__reset" onClick={reset}
             disabled={!isTableFiltered(params) && !draft.trim()}
             title="Reset pencarian, status, dan urutan tabel" aria-label="Reset pencarian, status, dan urutan tabel">
@@ -345,6 +331,9 @@ export function MonitoringPage() {
         <p><b>Ketepatan waktu</b><br />Absen hingga pukul {cutoff} WIB dihitung sebagai Hadir. Persentasenya dihitung dari karyawan yang sudah absen.</p>
       </div>
     </Overlay>}
-    {detail && <MonitoringDetail target={detail} onClose={() => setDetail(null)} />}
+    {detail && <MonitoringDetail target={detail} onClose={() => setDetail(null)}
+      onEmployee={id => { setDetail(null); setEmployeeId(id) }} />}
+    {employeeId && <EmployeePanel request={{ mode: 'detail', id: employeeId }} onClose={() => setEmployeeId(null)} onNotice={notify} />}
+    <Notice notice={notice} />
   </div>
 }

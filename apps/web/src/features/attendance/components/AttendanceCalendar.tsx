@@ -3,7 +3,8 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { ArrowUpRight, CalendarX2, ChevronLeft, ChevronRight, CircleAlert, X } from 'lucide-react'
 import type { AttendanceDay, AttendanceStatus, LocalDate, Month } from '../../../types'
 import { Button } from '../../../components/ui/Button'
-import { formatMonth } from '../../../lib/date-time/format'
+import { Dropdown } from '../../../components/ui/Dropdown'
+import { formatMonth, formatWibTime } from '../../../lib/date-time/format'
 import { statusLabels } from '../labels'
 import {
   calendarView, calendarWeeks, coverageNote, dayInfo, daysForMonth, filterNote, inMonth, initialFocus, isDimmed,
@@ -27,6 +28,7 @@ export interface AttendanceCalendarProps {
   periodStart?: LocalDate         // the employee eligibleFrom, for the "Data tersedia mulai ..." note
   onReceipt: (id: string) => void // RECORDED days only
   className?: string              // optional layout classes for the card (e.g. h-full in a wrapper)
+  months?: readonly Month[]       // S4.1: selectable months (eligibleFrom..today) for the custom month picker
 }
 
 // Hover or keyboard focus shows a tooltip; a click, tap, Enter or Space pins a popover.
@@ -40,16 +42,30 @@ const VIEWPORT_EDGE = 8
 const dotClass: Record<StatusTone, string> = {
   hadir: 'bg-hadir-dot', terlambat: 'bg-terlambat-dot', belum: 'bg-belum-dot', 'tanpa-catatan': 'bg-tanpa-catatan-dot',
 }
-const chipClass: Record<DayTone, string> = {
-  hadir: 'bg-hadir text-hadir-fg', terlambat: 'bg-terlambat text-terlambat-fg', belum: 'bg-belum text-belum-fg',
-  'tanpa-catatan': 'bg-tanpa-catatan text-tanpa-catatan-fg', neutral: 'bg-surface-hover text-secondary',
+// Day details: outlined status chip (06), the dot carries the colour.
+const chipDot: Record<DayTone, string> = {
+  hadir: 'bg-hadir-dot', terlambat: 'bg-terlambat-dot', belum: 'bg-belum-dot', 'tanpa-catatan': 'bg-tanpa-catatan-dot', neutral: 'bg-muted',
+}
+
+// 06 day tile: tone class and the short note beside the day number (check-in time, "telat",
+// Hari ini). Days without a record keep their own words: never "Tidak hadir".
+function tileFor(day: AttendanceDay, isToday: boolean): { kind: string; note?: string } {
+  if (day.kind === 'RECORDED') {
+    const time = formatWibTime(day.record.checkedInAt, { seconds: false })
+    return day.record.status === 'TERLAMBAT' ? { kind: 'is-late', note: `${time} · telat` } : { kind: 'is-good', note: time }
+  }
+  if (day.kind === 'UNRECORDED') return day.status === 'BELUM_ABSEN'
+    ? { kind: 'is-pending', note: isToday ? 'Hari ini' : 'Belum absen' } : { kind: 'is-absent', note: 'Tanpa catatan' }
+  if (day.kind === 'CLOSED_TODAY') return { kind: 'is-absent', note: 'Ditutup' }
+  if (day.kind === 'FUTURE') return { kind: 'is-future' }
+  return { kind: 'is-off' }
 }
 
 // "Kalender kehadiran" (04D .month card). Renders what the API classified: it never classifies,
 // counts the legend before filtering, and only dims non-matching days for a filter. One tab
 // stop in the day grid with arrow-key roving focus; details per components.md §8.
 export function AttendanceCalendar({
-  month, today, days, loading, error, onRetry, filter, onFilter, onMonth, canPrev, canNext, periodStart, onReceipt, className,
+  month, today, days, loading, error, onRetry, filter, onFilter, onMonth, canPrev, canNext, periodStart, onReceipt, className, months,
 }: AttendanceCalendarProps) {
   const uid = useId()
   const headingId = `${uid}-heading`
@@ -189,11 +205,8 @@ export function AttendanceCalendar({
     const here = details?.date === cell.date ? details : null
     const pinned = here?.mode === 'popover'
     const isToday = cell.date === today
-    const circle = [
-      'att-cal__circle',
-      isToday ? 'is-today bg-ink text-surface' : info.muted ? 'is-muted text-muted' : 'text-primary',
-      info.dot ? 'has-dot' : '',
-    ].filter(Boolean).join(' ')
+    const tile = tileFor(cell.day, isToday)
+    const circle = ['att-cal__circle', tile.kind, isToday ? 'is-today' : ''].filter(Boolean).join(' ')
     const date = cell.date
     return <div key={cell.key} role="gridcell" className="att-cal__cell" style={{ '--col': cell.column } as CSSProperties}>
       <button type="button" data-date={date} tabIndex={date === activeDate ? 0 : -1}
@@ -220,7 +233,8 @@ export function AttendanceCalendar({
         }}
         onPointerLeave={event => { if (event.pointerType !== 'touch') hideLater(date) }}>
         <span aria-hidden="true" className={circle}>
-          {cell.dayNumber}
+          <span className="att-cal__num">{cell.dayNumber}</span>
+          {tile.note && <span className="att-cal__dnote">{tile.note}</span>}
           {info.dot && <span className={`att-cal__dot ${dotClass[info.dot]}`} />}
         </span>
       </button>
@@ -247,7 +261,11 @@ export function AttendanceCalendar({
         <button ref={prevRef} type="button" className="att-cal__nav" aria-label="Bulan sebelumnya" disabled={!canPrev} onClick={() => go(-1)}>
           <ChevronLeft size={16} aria-hidden="true" />
         </button>
-        <span id={monthId} className="att-cal__month" aria-live="polite">{monthLabel}</span>
+        {months && months.length > 1
+          ? <Dropdown<Month> look="plain" label="Pilih bulan kalender" live display={monthLabel} value={month} align="end"
+            options={months.map(value => ({ value, label: formatMonth(value) }))} onChange={next => { closeDetails(); onMonth(next) }} />
+          : null}
+        <span id={monthId} className={months && months.length > 1 ? 'sr-only' : 'att-cal__month'} aria-live={months && months.length > 1 ? undefined : 'polite'}>{monthLabel}</span>
         <button ref={nextRef} type="button" className="att-cal__nav" aria-label="Bulan berikutnya" disabled={!canNext} onClick={() => go(1)}>
           <ChevronRight size={16} aria-hidden="true" />
         </button>
@@ -346,7 +364,7 @@ function DayPanel({ id, info, mode, placement, onClose, onProof, onPointerEnter,
     </div>
     <dl className="att-cal__facts">
       <div><dt>Jam masuk</dt><dd>{info.checkIn}</dd></div>
-      <div><dt>Status</dt><dd><span className={`att-cal__status ${chipClass[info.tone]}`}>{info.status}</span></dd></div>
+      <div><dt>Status</dt><dd><span className="att-cal__status"><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${chipDot[info.tone]}`} />{info.status}</span></dd></div>
       <div><dt>Keterlambatan</dt><dd>{info.late}</dd></div>
     </dl>
     {!tooltip && info.receiptId && <button type="button" className="att-cal__proof" onClick={onProof}>

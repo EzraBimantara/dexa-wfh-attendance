@@ -7,16 +7,21 @@
 .hrd-monitoring { container: monitoring / inline-size; font-variant-numeric: tabular-nums; }
 
 /* ---- Welcome */
-.monitoring-welcome { --bot-size: 146px; --bot-edge: clamp(40px, 6vw, 105px);
-  position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
-  min-height: 138px; margin: 0 0 var(--space-cards); padding: 19px calc(var(--bot-size) + var(--bot-edge) + 20px) 19px 25px;
-  border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-card);
-  background: radial-gradient(ellipse 52% 220% at 94% 0%, var(--danger-border), var(--brand-tint) 44%, transparent 94%), var(--surface); }
-.monitoring-welcome__hello { font-size: 1.5rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.24; }
-.monitoring-welcome__brief { margin-top: 6px; color: var(--secondary); font-size: var(--font-small); font-weight: 450; line-height: 1.55; text-wrap: pretty; }
-.monitoring-deka { display: inline-flex; align-items: center; gap: 3px; margin-top: 11px; color: var(--link);
-  font-size: .75rem; font-weight: 650; line-height: 1.6; }
-.monitoring-deka img { position: absolute; right: var(--bot-edge); bottom: 4px; width: var(--bot-size); height: auto; }
+.monitoring-welcome { --bot-size: 162px; --bot-edge: clamp(45px, 6.75vw, 100px);
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  min-height: 176px; margin: 0 0 var(--space-cards); padding: 25px max(39%, 265px) 25px 28px;
+  border-radius: 23px; box-shadow: var(--shadow-card); background: var(--surface); }
+/* 06 .dx-scene: pharma buildings, leaves and molecules in soft crimson behind Deka (decorative). */
+.monitoring-scene { position: absolute; inset: 0 0 0 auto; z-index: -1; width: clamp(320px, 52%, 610px); overflow: hidden;
+  border-radius: 0 23px 23px 0; background: #FDECEC; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 41%); mask-image: linear-gradient(90deg, transparent, #000 41%); }
+.monitoring-scene img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: right bottom; }
+.monitoring-welcome__hello { font-size: clamp(23px, 2vw, 30px); font-weight: 750; letter-spacing: -.04em; line-height: 1.24; }
+.monitoring-welcome__brief { margin-top: 6px; color: var(--secondary); font-size: .9375rem; font-weight: 450; line-height: 1.6; text-wrap: pretty; }
+.monitoring-deka { display: inline-flex; align-items: center; gap: 3px; margin-top: 14px; color: var(--link);
+  font-size: var(--font-small); font-weight: 650; line-height: 1.6; }
+.monitoring-deka img { position: absolute; right: calc(var(--bot-edge) - 1px); bottom: 7%; width: var(--bot-size); height: auto;
+  filter: drop-shadow(0 5px 5px rgb(24 51 93 / 9%)); }
 .monitoring-deka:hover span, .monitoring-deka:focus-visible span { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---- Title with the global controls, and the shared 40 px control (04D .control) */
@@ -29,17 +34,16 @@
 .monitoring-control > svg { flex: none; color: var(--secondary); }
 .monitoring-control > svg:last-child { pointer-events: none; }
 .monitoring-control:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.monitoring-control.dropdown-trigger { color: var(--text); font-size: .8125rem; }
+.monitoring-control.dropdown-trigger:focus-within:not(:focus-visible) { outline: none; }
+.monitoring-title .monitoring-control { height: 44px; border-color: var(--badge-line); border-radius: 12px; }
+.monitoring-control--date { width: 210px; }
 .monitoring-control :is(input, select):focus-visible { outline: none; }
 .monitoring-control :is(select, input[type="search"]) { flex: 1; width: 100%; min-width: 0; height: 100%; border: 0;
   background: transparent; color: inherit; font: inherit; text-overflow: ellipsis; }
 .monitoring-control select { appearance: none; margin-right: -22px; padding-right: 22px; cursor: pointer; }
 .monitoring-control select:disabled { cursor: not-allowed; }
 .monitoring-control input::placeholder { color: var(--muted); }
-.monitoring-control--date { cursor: pointer; }
-.monitoring-control__text { flex: 1; white-space: nowrap; }
-.monitoring-control--date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.monitoring-control--date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-.monitoring-control--date input:disabled { cursor: progress; }
 .monitoring-control--division { width: 224px; }
 
 /* ---- Five stat cards; only Ketepatan Waktu is crimson (StatCard). */
@@ -128,7 +132,8 @@
 .monitoring-guide b { color: var(--text); font-weight: 650; }
 
 @container monitoring (max-width: 56.25rem) {
-  .monitoring-welcome { --bot-size: 125px; --bot-edge: 24px; min-height: 119px; padding-block: 14px; padding-left: 18px; }
+  .monitoring-welcome { --bot-size: 145px; --bot-edge: 5vw; min-height: 156px; padding: 21px max(34%, 216px) 21px 22px; }
+  .monitoring-scene { width: 48%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 52%); mask-image: linear-gradient(90deg, transparent, #000 52%); }
   .monitoring-welcome__hello { font-size: 1.375rem; }
   .monitoring-welcome__brief { font-size: .8125rem; }
   .monitoring-deka { margin-top: 7px; }
@@ -146,11 +151,14 @@
   .monitoring-stats > :last-child { grid-column: 1 / -1; }
 }
 @container monitoring (max-width: 41.25rem) {
-  .monitoring-welcome { --bot-size: clamp(86px, 26vw, 118px); --bot-edge: 10px; min-height: 120px;
-    padding: 15px calc(var(--bot-size) + 16px) 15px 16px; }
-  .monitoring-deka img { bottom: 50%; transform: translateY(50%); }
-  .monitoring-welcome__hello { font-size: 1.25rem; }
-  .monitoring-welcome__brief { margin-top: 5px; font-size: .75rem; line-height: 1.5; }
+  .monitoring-welcome { --bot-size: clamp(96px, 26vw, 125px); --bot-edge: 3vw; min-height: 165px;
+    padding: 18px calc(var(--bot-size) + 18px) 18px 18px; }
+  .monitoring-scene { width: 46%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 42%); mask-image: linear-gradient(90deg, transparent, #000 42%); }
+  .monitoring-scene img { inset: auto -32px 0 auto; width: 390px; height: 138px; }
+  .monitoring-deka img { bottom: 17px; }
+  .monitoring-welcome__hello { font-size: 1.3125rem; }
+  .monitoring-welcome__brief { margin-top: 5px; font-size: .8125rem; line-height: 1.5; }
+  .monitoring-deka { font-size: .8125rem; margin-top: 10px; }
   .monitoring-title { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .monitoring-title h1 { grid-column: 1 / -1; font-size: 1.1875rem; }
   .monitoring-title .monitoring-control { width: auto; }

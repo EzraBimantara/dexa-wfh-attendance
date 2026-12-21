@@ -14,10 +14,6 @@ export default {
         "brand-dark": "var(--brand-dark)",
         "brand-pressed": "var(--brand-pressed)",
         "brand-tint": "var(--brand-tint)",
-        "sienna": "var(--sienna)",
-        "sienna-tint": "var(--sienna-tint)",
-        "sienna-subtle": "var(--sienna-subtle)",
-        "sienna-dark": "var(--sienna-dark)",
         "surface": "var(--surface)",
         "on-brand": "var(--on-brand)",
         "surface-subtle": "var(--surface-subtle)",
@@ -113,48 +109,7 @@ export default {
           "fg": "var(--absent-fg)",
           "dot": "var(--absent-dot)"
         },
-        "div": {
-          "it": {
-            "DEFAULT": "var(--div-it-bg)",
-            "fg": "var(--div-it-fg)"
-          },
-          "hr": {
-            "DEFAULT": "var(--div-hr-bg)",
-            "fg": "var(--div-hr-fg)"
-          },
-          "finance": {
-            "DEFAULT": "var(--div-finance-bg)",
-            "fg": "var(--div-finance-fg)"
-          },
-          "marketing": {
-            "DEFAULT": "var(--div-marketing-bg)",
-            "fg": "var(--div-marketing-fg)"
-          },
-          "operations": {
-            "DEFAULT": "var(--div-operations-bg)",
-            "fg": "var(--div-operations-fg)"
-          },
-          "sales": {
-            "DEFAULT": "var(--div-sales-bg)",
-            "fg": "var(--div-sales-fg)"
-          },
-          "procurement": {
-            "DEFAULT": "var(--div-procurement-bg)",
-            "fg": "var(--div-procurement-fg)"
-          },
-          "qa": {
-            "DEFAULT": "var(--div-qa-bg)",
-            "fg": "var(--div-qa-fg)"
-          },
-          "rnd": {
-            "DEFAULT": "var(--div-rnd-bg)",
-            "fg": "var(--div-rnd-fg)"
-          },
-          "other": {
-            "DEFAULT": "var(--div-other-bg)",
-            "fg": "var(--div-other-fg)"
-          }
-        },
+        "badge-line": "var(--badge-line)",
         "chart": {
           "present": "var(--chart-present)",
           "late": "var(--chart-late)",
@@ -253,6 +208,7 @@ export default {
         "card": "var(--radius-card)",
         "modal": "var(--radius-modal)",
         "pill": "var(--radius-pill)",
+        "badge": "var(--badge-radius)",
         "login": "var(--radius-login)"
       },
       "boxShadow": {

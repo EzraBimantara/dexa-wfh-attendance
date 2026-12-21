@@ -1,6 +1,6 @@
 import type { ApiClient } from '../client'
 import type {
-  AttendanceLocation, AttendanceRecord, DemoScenario, Employee, Instant, LocalDate, Month, User
+  AttendanceDay, AttendanceLocation, AttendanceRecord, DemoScenario, Employee, HistoryFilter, Instant, LocalDate, Month, User
 } from '../../types'
 import { queryHistory } from '../../lib/attendance/history'
 import { attendanceRules } from '../../lib/attendance/rules'
@@ -75,6 +75,45 @@ export function scoped<V>(maps: Map<DemoScenario, Map<string, V>>, scenario: Dem
   let map = maps.get(scenario)
   if (!map) { map = new Map(); maps.set(scenario, map) }
   return map
+}
+
+export function parseMonth(month: unknown): Month {
+  if (typeof month !== 'string' || !MONTH.test(month)) {
+    throw new ApiError(422, 'INVALID_MONTH', 'Bulan tidak valid.', { month: ['Gunakan format YYYY-MM.'] })
+  }
+  return month
+}
+
+// Every date of the month, classified by rules.ts. Days outside the employee's active
+// interval (including dates before the seeded period) are INELIGIBLE, never TANPA_CATATAN.
+// Shared by the own calendar and Riwayat and by the HRD Detail Karyawan (S4).
+export function classifyMonth(runtime: MockRuntime, snap: Snapshot, employeeId: string, month: Month): AttendanceDay[] {
+  const now = runtime.now()
+  return monthDates(month).map(date => clone(attendanceRules.classifyDay({
+    date, serverNow: now,
+    eligible: isEligible(snap.dataset, employeeId, date),
+    record: recordOf(snap.dataset, employeeId, date),
+  })))
+}
+
+// History filter of one month: 422 INVALID_MONTH for the month, VALIDATION_ERROR otherwise.
+export function parseHistoryFilter(filter: unknown): HistoryFilter {
+  const parsed = historyFilterSchema.safeParse(filter)
+  if (parsed.success) return parsed.data
+  const fields: Record<string, string[]> = {}
+  for (const issue of parsed.error.issues) (fields[issue.path.map(String).join('.') || 'filter'] ??= []).push(issue.message)
+  if (fields.month) throw new ApiError(422, 'INVALID_MONTH', 'Bulan tidak valid.', fields)
+  throw new ApiError(422, 'VALIDATION_ERROR', 'Filter riwayat tidak valid.', fields)
+}
+
+// Profile photos stay in memory for this tab: one object URL per scenario and employee, kept
+// apart from attendance evidence. Images already painted keep their pixels; only the replaced
+// URL stops resolving.
+export function storeProfilePhoto(runtime: MockRuntime, scenario: DemoScenario, employeeId: string, photo: Blob): void {
+  const photos = scoped(runtime.store.profilePhotos, scenario)
+  const previous = photos.get(employeeId)
+  photos.set(employeeId, URL.createObjectURL(photo))
+  if (previous) URL.revokeObjectURL(previous)
 }
 
 // Coarse label only. No geocoding and no invented place names: the explicit DEV simulation
@@ -161,7 +200,7 @@ async function prepare(input: unknown): Promise<PreparedSubmit> {
 }
 
 // Validation of a profile photo before it is stored: JPG/PNG by content, readable, 2 MiB.
-async function prepareProfilePhoto(input: unknown): Promise<Blob> {
+export async function prepareProfilePhoto(input: unknown): Promise<Blob> {
   if (!(input instanceof Blob)) {
     throw new ApiError(422, 'VALIDATION_ERROR', 'Foto profil wajib diisi.', { photo: ['Foto profil wajib diisi.'] })
   }
@@ -182,16 +221,6 @@ export function createMockAttendance(runtime: MockRuntime): {
   updateOwnPhoto: ApiClient['employees']['updateOwnPhoto']
 } {
   const { snapshot, assertCurrent } = contextGuard(runtime)
-  // Every date of the month, classified by rules.ts. Days outside the employee's active
-  // interval (including dates before the seeded period) are INELIGIBLE, never TANPA_CATATAN.
-  function classifyMonth(snap: Snapshot, employeeId: string, month: Month) {
-    const now = runtime.now()
-    return monthDates(month).map(date => clone(attendanceRules.classifyDay({
-      date, serverNow: now,
-      eligible: isEligible(snap.dataset, employeeId, date),
-      record: recordOf(snap.dataset, employeeId, date),
-    })))
-  }
   function activeEmployee(snap: Snapshot, employeeId: string): Employee {
     const employee = snap.dataset.employees.find(row => row.id === employeeId)
     if (!employee || !employee.active || employee.deletedAt) {
@@ -219,10 +248,7 @@ export function createMockAttendance(runtime: MockRuntime): {
         return runtime.transport.request(user => {
           assertCurrent(snap, user)
           const employeeId = employeeOf(user)
-          if (typeof month !== 'string' || !MONTH.test(month)) {
-            throw new ApiError(422, 'INVALID_MONTH', 'Bulan tidak valid.', { month: ['Gunakan format YYYY-MM.'] })
-          }
-          return classifyMonth(snap, employeeId, month)
+          return classifyMonth(runtime, snap, employeeId, parseMonth(month))
         }, { role: 'EMPLOYEE', opt })
       },
 
@@ -233,14 +259,8 @@ export function createMockAttendance(runtime: MockRuntime): {
         return runtime.transport.request(user => {
           assertCurrent(snap, user)
           const employeeId = employeeOf(user)
-          const parsed = historyFilterSchema.safeParse(filter)
-          if (!parsed.success) {
-            const fields: Record<string, string[]> = {}
-            for (const issue of parsed.error.issues) (fields[issue.path.map(String).join('.') || 'filter'] ??= []).push(issue.message)
-            if (fields.month) throw new ApiError(422, 'INVALID_MONTH', 'Bulan tidak valid.', fields)
-            throw new ApiError(422, 'VALIDATION_ERROR', 'Filter riwayat tidak valid.', fields)
-          }
-          return queryHistory(classifyMonth(snap, employeeId, parsed.data.month), parsed.data)
+          const parsed = parseHistoryFilter(filter)
+          return queryHistory(classifyMonth(runtime, snap, employeeId, parsed.month), parsed)
         }, { role: 'EMPLOYEE', opt })
       },
 
@@ -330,11 +350,7 @@ export function createMockAttendance(runtime: MockRuntime): {
         const photo = await prepareProfilePhoto(file)
         assertCurrent(snap, user)
         activeEmployee(snap, employeeId)
-        const photos = scoped(runtime.store.profilePhotos, snap.scenario)
-        const previous = photos.get(employeeId)
-        photos.set(employeeId, URL.createObjectURL(photo))
-        // Images already painted keep their pixels; only the replaced URL stops resolving.
-        if (previous) URL.revokeObjectURL(previous)
+        storeProfilePhoto(runtime, snap.scenario, employeeId, photo)
         return activeEmployee(snap, employeeId)
       }, { role: 'EMPLOYEE', opt })
     },

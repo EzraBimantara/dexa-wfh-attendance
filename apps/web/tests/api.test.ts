@@ -25,6 +25,10 @@ test('HTTP requires valid base URL and never loads mock, even if HTTP fails', as
   }
   const client = await selectAdapter({ mode: 'http', baseUrl: 'https://api.example', dev: true }, { mock, http })
   await assert.rejects(client.auth.me(), { status: 501, code: 'NOT_IMPLEMENTED' })
+  // The S4 master stays a skeleton over HTTP: it fails explicitly instead of borrowing the mock.
+  for (const pending of [() => client.employees.list({ page: 1, pageSize: 10 }), () => client.monitoring.employeeSummary('EMP-001', '2026-12')]) {
+    await assert.rejects(pending(), { status: 501, code: 'NOT_IMPLEMENTED' })
+  }
   await assert.rejects(selectAdapter({ mode: 'http', baseUrl: 'https://api.example', dev: true }, { mock, http: async () => { throw new Error('HTTP failed') } }), /HTTP failed/)
   assert.equal(mockCalls, 0)
   assert.equal(client.demo, undefined)
@@ -37,13 +41,15 @@ test('mock demo capabilities are absent in production; no fabricated successful 
   await assert.rejects(development.auth.me(), { status: 401 })
   await assert.rejects(development.monitoring.photo('anything'), { status: 401 })
   // S1 implements demo.login (deferred with 501 in S0): it must create a real adapter
-  // session that auth.me confirms, while deferred domain endpoints still reject with 501.
-  // S3B implements HRD monitoring, so an unknown record is a 404 there; S4 endpoints stay 501.
+  // session that auth.me confirms. S3B implements HRD monitoring, so an unknown record is a 404
+  // there; S4 implements the master and Detail Karyawan, so no mock endpoint answers 501 any more.
   const user = await development.demo.login('ADMIN_HRD')
   assert.equal(user.role, 'ADMIN_HRD')
   assert.deepEqual(await development.auth.me(), user)
   await assert.rejects(development.monitoring.photo('anything'), { code: 'ATTENDANCE_NOT_FOUND', status: 404 })
-  await assert.rejects(development.monitoring.employeeSummary('EMP-001', '2026-12'), { code: 'NOT_IMPLEMENTED', status: 501 })
+  const summary = await development.monitoring.employeeSummary('EMP-001', '2026-12')
+  assert.deepEqual([summary.employeeId, summary.month], ['EMP-001', '2026-12'])
+  await assert.rejects(development.employees.detail('anything'), { code: 'EMPLOYEE_NOT_FOUND', status: 404 })
 })
 test('abortable latency honors cancellation before and during delay', async () => {
   const controller = new AbortController()

@@ -116,3 +116,29 @@
   .attendance-dialog__reason { grid-row: 1; grid-column: 1 / -1; max-width: none; margin: 0; text-align: left; }
   .attendance-dialog__reason:empty { display: none; }
 }
+
+/* ---- S4.1 · 06 bento: a soft canvas body with white cards; identity and time as two cards,
+   the context row with the outlined prediction pill, requirement progress, then location and
+   photo. Scoped to the dialog: the receipt keeps the shared identity header as it is. */
+.attendance-dialog .overlay-body { background: var(--page); }
+.attendance-dialog .attendance-identity { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding: 0; border-radius: 0; background: none; }
+.attendance-dialog .attendance-identity__who, .attendance-dialog .attendance-identity__stamp {
+  align-self: stretch; padding: 18px; border-radius: var(--radius-tile); background: var(--surface); box-shadow: var(--shadow-card); }
+.attendance-dialog .attendance-identity__who > :first-child { width: 48px; height: 48px; box-shadow: none; }
+.attendance-dialog .attendance-identity__stamp { display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left; }
+.attendance-dialog .attendance-identity__time { font-size: clamp(1.25rem, 2vw, 1.5rem); font-weight: 750; letter-spacing: -.03em; }
+.attendance-dialog .attendance-identity__bottom { padding: 4px 2px 0; border-top: 0; }
+.attendance-dialog__requirements { margin: 16px 2px 12px; }
+.attendance-dialog__requirements h3 { margin-right: auto; }
+.attendance-dialog__progress { position: relative; width: 48px; height: 4px; overflow: hidden; border-radius: 99px; background: var(--disabled); }
+.attendance-dialog__progress > i { display: block; height: 100%; border-radius: inherit; background: var(--slate-700); }
+.attendance-dialog .evidence-card { border-color: transparent; box-shadow: var(--shadow-card); }
+.attendance-dialog .evidence-status { padding: 3px 9px; border: 1px solid var(--badge-line); border-radius: var(--badge-radius); color: var(--text); font-weight: 500; }
+.attendance-dialog .evidence-status::before { background: var(--muted); }
+.attendance-dialog .evidence-status[data-tone='ready']::before { background: var(--text); }
+.attendance-dialog__note { padding: 0 2px; background: none; }
+@media (max-width: 719.98px) {
+  .attendance-dialog .attendance-identity { grid-template-columns: minmax(0, 1fr); }
+  .attendance-dialog .attendance-identity__who, .attendance-dialog .attendance-identity__stamp { padding: 14px; }
+  .attendance-dialog .attendance-identity__stamp { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+}

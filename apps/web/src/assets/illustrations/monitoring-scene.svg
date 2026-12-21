@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 580 192" preserveAspectRatio="xMaxYMax slice" fill="none">
+ <defs>
+  <pattern id="windows" x="0" y="0" width="13" height="14" patternUnits="userSpaceOnUse"><rect x="2" y="2" width="8" height="10" rx="1.3" fill="#F7FFFF"/></pattern>
+  <g id="leaflet" fill="#E79090"><path d="M0 0Q4-19 24-17Q23 1 0 0"/><path d="M0 0Q-5-21-23-20Q-24-1 0 0"/></g>
+  <g id="shrub"><path d="M0 0V-83" stroke="#D16F6F" stroke-width="2"/><use href="#leaflet" y="-10"/><use href="#leaflet" y="-34"/><use href="#leaflet" y="-58"/><path d="M0-73Q-14-85 0-101Q14-86 0-73" fill="#E08787"/></g>
+  <g id="spark"><path d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10" fill="currentColor"/></g>
+ </defs>
+ <circle cx="432" cy="115" r="108" fill="#FFF" opacity=".75"/><circle cx="432" cy="115" r="95" stroke="#F2B0B0" stroke-dasharray="2 7" stroke-width="2"/>
+ <path fill="#fff" opacity=".94" d="M130 66q4-15 20-13 3-20 26-20 16 0 23 13 18-9 27 11 14-2 19 9zm330-22q5-10 18-10 9-18 29-9 13-13 27 9 14-2 20 10z"/>
+ <path d="M0 172Q98 107 192 118T346 134T580 87V192H0" fill="#FADCDC"/>
+ <g fill="#F5BFBF">
+  <path d="M101 170V96h30v74M127 170V76h18v94m5 0V54h25v116m4 0V90h32v80m77 0V80h45v90m4 0V108h26v62M498 170V91h29v79m3 0V63h25v107"/>
+  <path d="M166 54V41m136 38V65m237-3V52" stroke="#F5BFBF" stroke-width="3"/>
+ </g>
+ <path d="M119 165v-49h78V82h77v21h47v62" fill="#fff"/>
+ <path d="M127 164v-41h62v41m93 0v-54h30v54M207 90h57v74h-57" fill="#EB9A9A"/>
+ <path d="M127 151v-28h62v28m93 0v-41h30v41m-105-61h57v61h-57" fill="url(#windows)"/>
+ <path d="M224 166v-16h24v16" fill="#B65252"/>
+ <path d="M218 149h36" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+ <path d="M237 80V56m-4 5h8" stroke="#DE8383" stroke-width="2"/>
+ <path d="m236 69 10 4v6q0 8-10 13-10-5-10-13v-6z" fill="#DF3131"/>
+ <path d="m232 79 3 3 5-6" stroke="white" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+ <path fill="#F0AAAA" d="M0 178q45-32 86-13 27-44 80-13 40-8 56 18 34-16 58-6 22-38 60-12 33-8 53 17 78-38 122-16 36-50 65-21v60H0z"/>
+ <path fill="#FBE3E3" d="M0 189q212-3 290-16t149-9 141-16v44H0z"/>
+ <ellipse cx="432" cy="177" rx="74" ry="6" fill="#DF8585" opacity=".54"/>
+ <use href="#shrub" transform="translate(559 202) rotate(-20) scale(.76)"/>
+ <use href="#shrub" transform="translate(551 209) rotate(17) scale(1.2)"/>
+ <use href="#shrub" transform="translate(327 202) rotate(-24) scale(.6)"/>
+ <g color="#BA3C3C"><use href="#spark" x="340" y="52"/><use href="#spark" transform="translate(500 73) scale(.75)"/></g>
+ <g color="#DF3131"><use href="#spark" transform="translate(360 96) scale(.62)"/><use href="#spark" transform="translate(487 25) scale(.55)"/></g>
+ <g stroke="#CA6161" stroke-width="2" stroke-linejoin="round" opacity=".52">
+  <path d="m277 42 12-7 12 7v14l-12 7-12-7zm24 0 12-7V22m0 13 12 7"/>
+  <circle cx="313" cy="20" r="3"/><circle cx="328" cy="44" r="3"/>
+ </g>
+</svg>

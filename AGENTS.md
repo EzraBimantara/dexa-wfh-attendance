@@ -35,7 +35,7 @@ Pertahankan HTML referensi. Jangan embed iframe atau menyalin script demo ke apl
 - Status tidak memakai merah solid. Jangan tambahkan token pink.
 - Link dan focus #334155. Underline link saat hover. Gunakan offset kontras pada ink.
 - Pakai skala responsif di tokens.css. Pertahankan jarak antarkartu dan hierarki heading.
-- Countdown di badge ClockCard. Mode demo ada di sidebar atau bottom sheet.
+- Countdown menjadi angka utama ClockCard sesuai mockup 06; badge hanya menyebut status. Mode demo ada di sidebar atau bottom sheet.
 - Motion hanya opacity dan transform 150–300 ms ease-out. Hormati reduced motion.
 - Dukung keyboard, focus visible, label, error, loading, empty dan retry.
 

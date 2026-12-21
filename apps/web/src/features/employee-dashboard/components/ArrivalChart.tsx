@@ -5,8 +5,9 @@ import { CircleAlert, Clock3, RefreshCw } from 'lucide-react'
 import { Button } from '../../../components/ui/Button'
 import { Skeleton } from '../../../components/ui/Skeleton'
 import type { AttendanceRules } from '../../../lib/attendance/rules'
+import { wibParts } from '../../../lib/date-time/wib'
 import type { AttendanceDay, LocalDate } from '../../../types'
-import { arrivalChartModel } from '../chart-model'
+import { arrivalChartModel, formatMinutes } from '../chart-model'
 import type { ArrivalChartModel, ArrivalTone } from '../chart-model'
 import './summary.css'
 
@@ -20,12 +21,20 @@ export interface ArrivalChartProps {
   onRetry?: () => void
 }
 
-// Only today WITH a record is crimson (hatched); days without a record get no bar.
+// 06: on time in slate, late in crimson; today's bar is hatched in its own status colour.
+// Days without a record get no bar.
 const barTone: Record<ArrivalTone, string> = {
   normal: 'bg-chart-normal',
   late: 'bg-chart-arrival-late',
   today: 'bg-chart-today bg-today-stripes',
   empty: '',
+}
+const todayLate = 'bg-chart-arrival-late bg-today-stripes'
+
+// Mean check-in time (WIB) of the recorded days in the window, for the 06 headline figure.
+function meanArrival(days: readonly AttendanceDay[]): string | null {
+  const minutes = days.flatMap(day => (day.kind === 'RECORDED' ? [wibParts(day.record.checkedInAt).seconds / 60] : []))
+  return minutes.length ? formatMinutes(minutes.reduce((sum, value) => sum + value, 0) / minutes.length) : null
 }
 const SKELETON_HEIGHTS = [46, 62, 54, 72, 40, 58, 34]
 const withHeight = (height: number): CSSProperties => ({ ['--h' as string]: `${height}%` })
@@ -57,7 +66,7 @@ function PlotSkeleton() {
 
 // Hover (mouse/pen), focus and tap show one dark pill; leaving, blur, Escape or a tap outside
 // hide it. Nothing is shown by default.
-function Plot({ model }: { model: ArrivalChartModel }) {
+function Plot({ model, late }: { model: ArrivalChartModel; late: ReadonlySet<LocalDate> }) {
   const [hovered, setHovered] = useState<LocalDate | null>(null)
   const [selected, setSelected] = useState<LocalDate | null>(null)
   const plot = useRef<HTMLDivElement>(null)
@@ -87,7 +96,7 @@ function Plot({ model }: { model: ArrivalChartModel }) {
       onFocus={() => setSelected(column.date)} onClick={() => setSelected(column.date)}>
       {column.height === null
         ? <span aria-hidden="true" className="arrival-empty" />
-        : <span aria-hidden="true" className={`arrival-bar ${barTone[column.tone]}`} />}
+        : <span aria-hidden="true" className={`arrival-bar ${column.tone === 'today' && late.has(column.date) ? todayLate : barTone[column.tone]}`} />}
       <span aria-hidden="true" className="arrival-pill">{column.pill}</span>
       <span aria-hidden="true" className="arrival-day">{column.weekday}<span>{column.dayNumber}</span></span>
     </button>)}
@@ -100,14 +109,17 @@ export function ArrivalChart({ days, today, cutoff, loading, error, onRetry }: A
   const id = useId()
   const model = useMemo(() => (days && days.length > 0 ? arrivalChartModel(days, today, cutoff) : null), [days, today, cutoff])
   const view = error ? 'error' : model ? (model.recorded > 0 ? 'ready' : 'empty') : loading ? 'loading' : 'empty'
+  const late = useMemo(() => new Set((days ?? []).flatMap(day => (day.kind === 'RECORDED' && day.record.status === 'TERLAMBAT' ? [day.date] : []))), [days])
+  const mean = useMemo(() => (days ? meanArrival(days) : null), [days])
   const titleId = `${id}-title`
   const rangeId = `${id}-range`
   return <article className="arrival-chart rounded-card bg-surface p-card shadow-card" aria-labelledby={titleId}
     aria-describedby={model ? rangeId : undefined} aria-busy={view === 'loading' || undefined}>
-    <h3 id={titleId} className="text-card tracking-tight">Jam masuk 7 hari terakhir</h3>
+    <h3 id={titleId} className="arrival-chart__title">Jam masuk 7 hari terakhir</h3>
     {model
-      ? <p id={rangeId} className="mt-1 text-small text-muted">{model.subtitle}</p>
+      ? <p id={rangeId} className="arrival-chart__dates">{model.subtitle}</p>
       : view === 'loading' && <div aria-hidden="true" className="mt-1 w-36 py-0.5"><Skeleton variant="line" /></div>}
+    {view === 'ready' && mean && <p className="arrival-mean"><b>{mean}</b><span>Rata-rata jam masuk</span></p>}
 
     {view === 'loading' && <><p role="status" className="sr-only">Memuat jam masuk…</p><PlotSkeleton /></>}
     {view === 'error' && <Message icon={CircleAlert} alert title="Jam masuk belum dapat dimuat." description={error?.message}>
@@ -115,7 +127,10 @@ export function ArrivalChart({ days, today, cutoff, loading, error, onRetry }: A
     </Message>}
     {view === 'empty' && <Message icon={Clock3} title="Belum ada jam masuk"
       description={model ? `Belum ada absensi tercatat dalam ${model.columns.length} hari kerja terakhir.` : 'Data jam masuk belum tersedia.'} />}
-    {view === 'ready' && model && <Plot model={model} />}
+    {view === 'ready' && model && <>
+      <Plot model={model} late={late} />
+      <div className="arrival-key" aria-hidden="true"><span data-key="good">Tepat waktu</span><span data-key="late">Terlambat</span></div>
+    </>}
 
     {model && view !== 'error' && <div className="sr-only">
       <table>
