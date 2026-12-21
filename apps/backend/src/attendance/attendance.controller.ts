@@ -76,7 +76,7 @@ export class AttendanceController {
   async submit(@Req() request: HttpRequest, @Res({ passthrough: true }) response: HttpResponse): Promise<AttendanceRecord> {
     const identity = sessionIdentity(request)
     if (!request.is('multipart/form-data')) throw invalidCheckIn()
-    const input = parseCheckIn(request.body, request.headers['idempotency-key'], request.file)
+    const input = await parseCheckIn(request.body, request.headers['idempotency-key'], request.file)
     const { record, replayed } = await this.attendance.submit(identity, input)
     if (replayed) response.setHeader(REPLAYED_HEADER, 'true')
     return record

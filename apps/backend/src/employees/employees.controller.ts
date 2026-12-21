@@ -80,9 +80,9 @@ export class EmployeesController {
   @Roles('EMPLOYEE')
   @Put('employees/me/photo')
   @UseInterceptors(ProfilePhotoInterceptor)
-  updateOwnPhoto(@Req() request: HttpRequest): Promise<Employee> {
+  async updateOwnPhoto(@Req() request: HttpRequest): Promise<Employee> {
     const employeeId = sessionEmployeeId(request)
-    const photo = acceptPhoto(request.file)
+    const photo = await acceptPhoto(request.file)
     if (!photo) throw photoRequired()
     return this.employees.updateOwnPhoto(employeeId, photo)
   }
@@ -90,10 +90,10 @@ export class EmployeesController {
   @Roles('ADMIN_HRD')
   @Post('employees')
   @UseInterceptors(ProfilePhotoInterceptor)
-  create(@Req() request: HttpRequest): Promise<Employee> {
+  async create(@Req() request: HttpRequest): Promise<Employee> {
     const { body, format } = employeeBody(request)
     const values = parseNewEmployee(body, format)
-    return this.employees.create(values, acceptPhoto(request.file))
+    return this.employees.create(values, await acceptPhoto(request.file))
   }
 
   @Roles('ADMIN_HRD')
@@ -105,10 +105,10 @@ export class EmployeesController {
   @Roles('ADMIN_HRD')
   @Patch('employees/:id')
   @UseInterceptors(ProfilePhotoInterceptor)
-  update(@Param('id') id: string, @Req() request: HttpRequest): Promise<Employee> {
+  async update(@Param('id') id: string, @Req() request: HttpRequest): Promise<Employee> {
     const { body, format } = employeeBody(request)
     const values = parseEmployeeChanges(body, format)
-    const photo = acceptPhoto(request.file)
+    const photo = await acceptPhoto(request.file)
     if (!photo && Object.keys(values).length === 0) throw nothingToUpdate()
     return this.employees.update(id, values, photo)
   }

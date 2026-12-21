@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { crc32 } from 'node:zlib'
+import sharp from 'sharp'
 import {
   attendanceState, checkInStatus, classifyDay, isEligible, monthDates, parseHistoryQuery, parseMonth, queryHistory, recordDto,
   type AttendanceDay, type AttendanceRecord, type HistoryQuery,
@@ -15,6 +16,16 @@ import { syntheticEvidencePng } from '../src/database/seed-data'
 function rejection(run: () => unknown): { status: number; code: string; message: string; fields?: Readonly<Record<string, readonly string[]>> } {
   try {
     run()
+  } catch (error) {
+    assert.ok(error instanceof ApiException, String(error))
+    return { status: error.getStatus(), code: error.body.code, message: error.body.message, ...(error.body.fields && { fields: error.body.fields }) }
+  }
+  assert.fail('tidak ditolak')
+}
+
+async function rejected(run: () => Promise<unknown>): Promise<{ status: number; code: string; message: string; fields?: Readonly<Record<string, readonly string[]>> }> {
+  try {
+    await run()
   } catch (error) {
     assert.ok(error instanceof ApiException, String(error))
     return { status: error.getStatus(), code: error.body.code, message: error.body.message, ...(error.body.fields && { fields: error.body.fields }) }
@@ -171,24 +182,36 @@ function pngWith(extra: Buffer): Buffer {
 const KEY = '6f1c2a9e-4b7d-4e0a-9a51-3c2d8e7f1b20'
 const location = { latitude: '-6.2', longitude: '106.8166', accuracyMeters: '18', capturedAt: '2026-12-18T01:11:40.000Z' }
 
-test('submit: field multipart ketat, nol valid, foto wajib dan dibaca dari isi, fingerprint ternormalisasi', () => {
+/** Blok deflate pertama diberi tipe tidak valid; CRC IDAT dihitung ulang sehingga struktur PNG tetap utuh. */
+function corruptIdat(png: Buffer): Buffer {
+  const copy = Buffer.from(png)
+  assert.equal(copy.toString('latin1', 37, 41), 'IDAT')
+  const length = copy.readUInt32BE(33)
+  copy[43] = (copy[43] ?? 0) | 0x06
+  copy.writeUInt32BE(crc32(copy.subarray(37, 41 + length)), 41 + length)
+  return copy
+}
+
+test('submit: field multipart ketat, nol valid, foto wajib dan di-decode dari isi, fingerprint ternormalisasi', async () => {
   const photo = { buffer: syntheticEvidencePng(1) }
-  const input = parseCheckIn({ ...location, employeeId: '99', status: 'HADIR', lateMinutes: '0', checkedInAt: '2026-01-01T00:00:00Z' }, KEY, photo)
+  const input = await parseCheckIn({ ...location, employeeId: '99', status: 'HADIR', lateMinutes: '0', checkedInAt: '2026-01-01T00:00:00Z' }, KEY, photo)
   assert.deepEqual({ ...input, photo: input.photo.length, fingerprint: input.fingerprint.length }, {
     idempotencyKey: KEY, latitude: -6.2, longitude: 106.8166, accuracyMeters: 18, capturedAt: new Date('2026-12-18T01:11:40.000Z'),
     locationLabel: 'Lokasi perangkat · akurasi ±18 m', photo: photo.buffer.length, mime: 'image/png', fingerprint: 64,
   })
   // Nilai setara (format angka atau zona berbeda) → fingerprint sama; foto atau lokasi lain → berbeda.
-  const same = parseCheckIn({ latitude: '-6.20', longitude: '106.81660', accuracyMeters: '18.0', capturedAt: '2026-12-18T08:11:40+07:00' }, KEY, photo)
+  const same = await parseCheckIn({ latitude: '-6.20', longitude: '106.81660', accuracyMeters: '18.0', capturedAt: '2026-12-18T08:11:40+07:00' }, KEY, photo)
   assert.equal(same.fingerprint, input.fingerprint)
-  assert.notEqual(parseCheckIn({ ...location, accuracyMeters: '19' }, KEY, photo).fingerprint, input.fingerprint)
-  assert.notEqual(parseCheckIn(location, KEY, { buffer: syntheticEvidencePng(2) }).fingerprint, input.fingerprint)
-  const zero = parseCheckIn({ latitude: '0', longitude: '-0', accuracyMeters: '0', capturedAt: '2026-12-18T01:11:40Z' }, KEY, photo)
+  assert.notEqual((await parseCheckIn({ ...location, accuracyMeters: '19' }, KEY, photo)).fingerprint, input.fingerprint)
+  assert.notEqual((await parseCheckIn(location, KEY, { buffer: syntheticEvidencePng(2) })).fingerprint, input.fingerprint)
+  const zero = await parseCheckIn({ latitude: '0', longitude: '-0', accuracyMeters: '0', capturedAt: '2026-12-18T01:11:40Z' }, KEY, photo)
   assert.deepEqual([zero.latitude, zero.accuracyMeters, zero.locationLabel], [0, 0, 'Lokasi perangkat · akurasi ±0 m'])
-  assert.equal(parseCheckIn({ ...location, latitude: '1e-7', accuracyMeters: '1.5e+3' }, KEY, photo).accuracyMeters, 1500)
-  assert.deepEqual([90, -180].map(value => parseCheckIn({ ...location, latitude: String(value / 2), longitude: String(value) }, KEY, photo).longitude), [90, -180])
+  assert.equal((await parseCheckIn({ ...location, latitude: '1e-7', accuracyMeters: '1.5e+3' }, KEY, photo)).accuracyMeters, 1500)
+  for (const value of [90, -180]) {
+    assert.equal((await parseCheckIn({ ...location, latitude: String(value / 2), longitude: String(value) }, KEY, photo)).longitude, value)
+  }
 
-  const invalid = rejection(() => parseCheckIn({ latitude: '', longitude: ' 106.8', accuracyMeters: '-1', capturedAt: '2026-12-18T01:11:40' }, 'short', undefined))
+  const invalid = await rejected(() => parseCheckIn({ latitude: '', longitude: ' 106.8', accuracyMeters: '-1', capturedAt: '2026-12-18T01:11:40' }, 'short', undefined))
   assert.deepEqual(invalid, {
     status: 422, code: 'VALIDATION_ERROR', message: 'Data absensi belum valid.',
     fields: {
@@ -196,27 +219,32 @@ test('submit: field multipart ketat, nol valid, foto wajib dan dibaca dari isi, 
       accuracyMeters: ['Akurasi lokasi tidak boleh negatif.'], capturedAt: ['Waktu lokasi tidak valid.'], photo: ['Foto wajib diisi.'],
     },
   })
-  const field = (change: Record<string, unknown>, key: unknown = KEY, file: { buffer: Buffer } | undefined = photo) =>
-    Object.keys(rejection(() => parseCheckIn({ ...location, ...change }, key, file)).fields ?? {})
+  const field = async (change: Record<string, unknown>, key: unknown = KEY, file: { buffer: Buffer } | undefined = photo) =>
+    Object.keys((await rejected(() => parseCheckIn({ ...location, ...change }, key, file))).fields ?? {})
   for (const latitude of ['NaN', 'Infinity', '1e999', '0x10', '+1', '.5', '5.', '1_0', '90.0000001', '-91', ['1', '2'], 1]) {
-    assert.deepEqual(field({ latitude }), ['latitude'], String(latitude))
+    assert.deepEqual(await field({ latitude }), ['latitude'], String(latitude))
   }
-  assert.deepEqual(field({ longitude: '180.000001' }), ['longitude'])
+  assert.deepEqual(await field({ longitude: '180.000001' }), ['longitude'])
   for (const capturedAt of ['2026-02-30T01:00:00Z', '2026-12-18T24:00:00Z', '0999-12-31T23:59:59Z', '1000-01-01T06:00:00+07:00', 'kemarin', ['2026-12-18T01:11:40Z']]) {
-    assert.deepEqual(field({ capturedAt }), ['capturedAt'], String(capturedAt))
+    assert.deepEqual(await field({ capturedAt }), ['capturedAt'], String(capturedAt))
   }
-  assert.deepEqual(rejection(() => parseCheckIn(location, undefined, photo)).fields, { 'Idempotency-Key': ['Idempotency key wajib diisi.'] })
-  assert.deepEqual(field({}, `${KEY}, ${KEY}`), ['Idempotency-Key'], 'header ganda')
-  assert.deepEqual(field({}, KEY, { buffer: Buffer.alloc(0) }), ['photo'])
-  assert.equal(parseCheckIn(location, 'A'.repeat(128), photo).idempotencyKey.length, 128)
+  assert.deepEqual((await rejected(() => parseCheckIn(location, undefined, photo))).fields, { 'Idempotency-Key': ['Idempotency key wajib diisi.'] })
+  assert.deepEqual(await field({}, `${KEY}, ${KEY}`), ['Idempotency-Key'], 'header ganda')
+  assert.deepEqual(await field({}, KEY, { buffer: Buffer.alloc(0) }), ['photo'])
+  assert.equal((await parseCheckIn(location, 'A'.repeat(128), photo)).idempotencyKey.length, 128)
 
-  const fake = rejection(() => parseCheckIn(location, KEY, { buffer: Buffer.from('GIF89a bukan jpeg') }))
+  const fake = await rejected(() => parseCheckIn(location, KEY, { buffer: Buffer.from('GIF89a bukan jpeg') }))
   assert.deepEqual(fake, { status: 422, code: 'INVALID_PHOTO', message: 'Gunakan foto berformat JPG atau PNG.', fields: { photo: ['Gunakan foto berformat JPG atau PNG.'] } })
-  assert.equal(rejection(() => parseCheckIn(location, KEY, { buffer: photo.buffer.subarray(0, photo.buffer.length - 20) })).code, 'INVALID_PHOTO')
+  assert.equal((await rejected(() => parseCheckIn(location, KEY, { buffer: photo.buffer.subarray(0, photo.buffer.length - 20) }))).code, 'INVALID_PHOTO')
+  // Struktur utuh tetapi piksel tidak bisa di-decode → pesan bukti pada fields.photo.
+  const unreadable = 'Foto tidak dapat dibaca. Ambil ulang atau pilih file lain.'
+  assert.deepEqual(await rejected(() => parseCheckIn(location, KEY, { buffer: corruptIdat(photo.buffer) })),
+    { status: 422, code: 'INVALID_PHOTO', message: unreadable, fields: { photo: [unreadable] } })
+  assert.equal((await parseCheckIn(location, KEY, { buffer: await sharp(photo.buffer).jpeg().toBuffer() })).mime, 'image/jpeg')
   const exact = pngWith(Buffer.alloc(EVIDENCE_MAX_BYTES - syntheticEvidencePng(3).length - 12, 7))
   assert.equal(exact.length, EVIDENCE_MAX_BYTES)
-  assert.equal(parseCheckIn(location, KEY, { buffer: exact }).photo.length, EVIDENCE_MAX_BYTES)
-  assert.deepEqual(rejection(() => parseCheckIn(location, KEY, { buffer: Buffer.concat([exact, Buffer.from([0])]) })).status, 413)
+  assert.equal((await parseCheckIn(location, KEY, { buffer: exact })).photo.length, EVIDENCE_MAX_BYTES)
+  assert.deepEqual((await rejected(() => parseCheckIn(location, KEY, { buffer: Buffer.concat([exact, Buffer.from([0])]) }))).status, 413)
 })
 
 test('label lokasi kasar, key bukti privat dan pemetaan duplicate key', () => {

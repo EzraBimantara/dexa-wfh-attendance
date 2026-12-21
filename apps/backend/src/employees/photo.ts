@@ -1,15 +1,21 @@
 import { randomUUID } from 'node:crypto'
 import { crc32 } from 'node:zlib'
+import sharp from 'sharp'
 import { ApiException } from '../common/errors'
 
 /**
- * Foto profil (B0 §8): satu file `profilePhoto` JPEG/PNG maksimal 2 MiB. Pemeriksaan isi adalah port
- * apps/web/src/lib/files/evidence.ts (magic byte dan header dimensi; MIME dan nama file dari client
- * diabaikan), ditambah pemeriksaan struktur container tanpa decoding piksel: PNG harus utuh sampai IEND
- * dengan CRC tiap chunk benar, JPEG harus memiliki frame, scan dan penanda akhir EOI.
+ * Foto profil (B0 §8): satu file `profilePhoto` JPEG/PNG maksimal 2 MiB. Isi diperiksa dari byte; MIME dan nama
+ * file dari client diabaikan. Urutannya magic byte dan header dimensi (port apps/web/src/lib/files/evidence.ts),
+ * struktur container (PNG utuh sampai IEND dengan CRC benar, JPEG dengan frame, scan dan EOI), lalu decode seluruh
+ * piksel dengan sharp. Helper yang sama dipakai foto bukti absensi (5 MiB); batas byte dicek pemanggil lebih dulu.
  */
 export const PROFILE_PHOTO_FIELD = 'profilePhoto'
 export const PROFILE_PHOTO_MAX_BYTES = 2 * 1024 * 1024
+/** Lebar × tinggi maksimal: foto ponsel 50 MP masih diterima, bom dekompresi ditolak dari header sebelum decode. */
+export const PHOTO_MAX_PIXELS = 50_000_000
+
+// Setiap upload di-decode sekali lalu dibuang; cache operasi libvips hanya akan menahan memori.
+sharp.cache(false)
 
 export type PhotoMime = 'image/jpeg' | 'image/png'
 export type PhotoIssue = 'EMPTY' | 'UNSUPPORTED_TYPE' | 'UNREADABLE'
@@ -96,13 +102,30 @@ function jpeg(bytes: Buffer): Size | null {
   return null
 }
 
-/** Ukuran dicek multer saat menerima upload (413); di sini hanya isi file. */
-export function inspectPhoto(bytes: Buffer): PhotoInspection {
+/**
+ * Decode seluruh piksel dengan sharp (libvips). `failOn: 'warning'` adalah level yang dianjurkan sharp untuk input
+ * tidak tepercaya: data rusak, file terpotong dan gambar di atas batas piksel ditolak. Format yang dibaca decoder
+ * harus sama dengan hasil sniff. Keluaran hanya kanal pertama agar memori kecil, lalu dibuang.
+ */
+async function decodes(bytes: Buffer, mime: PhotoMime): Promise<boolean> {
+  try {
+    const image = sharp(bytes, { failOn: 'warning', limitInputPixels: PHOTO_MAX_PIXELS })
+    const { format } = await image.metadata()
+    if (format !== (mime === 'image/png' ? 'png' : 'jpeg')) return false
+    await image.extractChannel(0).raw().toBuffer()
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Ukuran byte dicek multer saat menerima upload (413); di sini hanya isi file. */
+export async function inspectPhoto(bytes: Buffer): Promise<PhotoInspection> {
   if (bytes.length === 0) return { ok: false, issue: 'EMPTY' }
   const mime = sniff(bytes)
   if (!mime) return { ok: false, issue: 'UNSUPPORTED_TYPE' }
   const size = mime === 'image/png' ? png(bytes) : jpeg(bytes)
-  return size ? { ok: true, mime, ...size } : { ok: false, issue: 'UNREADABLE' }
+  return size && await decodes(bytes, mime) ? { ok: true, mime, ...size } : { ok: false, issue: 'UNREADABLE' }
 }
 
 export interface AcceptedPhoto { readonly bytes: Buffer; readonly mime: PhotoMime }
@@ -115,10 +138,10 @@ export const photoRequired = (): ApiException =>
   new ApiException(422, { code: 'VALIDATION_ERROR', message: photoMessages.REQUIRED, fields: photoField(photoMessages.REQUIRED) })
 
 /** File opsional → foto tervalidasi, atau 413/422 dengan `fields.profilePhoto` (B0 §8). */
-export function acceptPhoto(file: { readonly buffer: Buffer } | undefined): AcceptedPhoto | null {
+export async function acceptPhoto(file: { readonly buffer: Buffer } | undefined): Promise<AcceptedPhoto | null> {
   if (!file) return null
   if (file.buffer.length > PROFILE_PHOTO_MAX_BYTES) throw photoTooLarge()
-  const inspection = inspectPhoto(file.buffer)
+  const inspection = await inspectPhoto(file.buffer)
   if (!inspection.ok) {
     const message = photoMessages[inspection.issue]
     throw new ApiException(422, { code: 'INVALID_PHOTO', message, fields: photoField(message) })

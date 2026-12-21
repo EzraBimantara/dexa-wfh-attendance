@@ -69,9 +69,9 @@ export function coarseLocationLabel(accuracyMeters: number): string {
 
 /**
  * Validasi penuh sebelum side effect: 413 bila lebih dari 5 MiB, 422 VALIDATION_ERROR untuk field (semua sekaligus),
- * lalu 422 INVALID_PHOTO untuk isi foto (magic byte, dimensi dan struktur container; bukan decoding piksel).
+ * lalu 422 INVALID_PHOTO untuk isi foto (helper foto B3: magic byte, struktur container dan decode piksel sharp).
  */
-export function parseCheckIn(body: unknown, idempotencyKey: unknown, file: { readonly buffer: Buffer } | undefined): CheckInInput {
+export async function parseCheckIn(body: unknown, idempotencyKey: unknown, file: { readonly buffer: Buffer } | undefined): Promise<CheckInInput> {
   if (file && file.buffer.length > EVIDENCE_MAX_BYTES) throw evidenceTooLarge()
   const values = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>
   const fields: Record<string, string[]> = {}
@@ -99,7 +99,7 @@ export function parseCheckIn(body: unknown, idempotencyKey: unknown, file: { rea
   if (Object.keys(fields).length || !file || key === undefined || latitude === undefined || longitude === undefined
     || accuracyMeters === undefined || capturedAt === undefined) throw invalidCheckIn(fields)
 
-  const inspection = inspectPhoto(file.buffer)
+  const inspection = await inspectPhoto(file.buffer)
   if (!inspection.ok) {
     const message = evidenceMessages[inspection.issue]
     throw new ApiException(422, { code: 'INVALID_PHOTO', message, fields: { [EVIDENCE_FIELD]: [message] } })
