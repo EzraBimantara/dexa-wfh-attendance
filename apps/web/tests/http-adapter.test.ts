@@ -85,12 +85,91 @@ test('HTTP adapter maps the ten Karyawan operations onto the B1–B5 routes with
   await createHttpClient('http://127.0.0.1:3000/api', { fetch: api.fetch }).attendance.state()
   assert.equal(api.calls.at(-1)?.url.href, 'http://127.0.0.1:3000/api/attendance/state')
   assert.throws(() => createHttpClient('http://127.0.0.1:3000/api?x=1'), { code: 'INVALID_API_BASE_URL' })
-  // The B6B operations stay explicit 501s and never reach the network.
-  const before = api.calls.length
-  await assert.rejects(client.monitoring.summary({}), { status: 501, code: 'NOT_IMPLEMENTED' })
-  await assert.rejects(client.employees.list({ page: 1, pageSize: 10 }), { status: 501, code: 'NOT_IMPLEMENTED' })
-  assert.equal(api.calls.length, before)
   assert.equal(client.demo, undefined)
+})
+
+test('HTTP adapter maps the twelve HRD operations onto B3 and B5, multipart and binary included', async () => {
+  const member = { ...self, id: '12', nik: 'EMP-012' } as Employee
+  const page = { items: [], page: 1, pageSize: 10, totalItems: 0 }
+  const api = server({
+    'POST /api/auth/login': signIn(ratna, 'csrf-ratna'),
+    'GET /api/divisions': () => json(200, [{ id: '1', code: 'IT', name: 'IT' }]),
+    'GET /api/employees': () => json(200, page),
+    'GET /api/employees/12': () => json(200, member),
+    'POST /api/employees': () => json(201, member),
+    'PATCH /api/employees/12': () => json(200, member),
+    'DELETE /api/employees/12': () => new Response(null, { status: 204 }),
+    'GET /api/monitoring/summary': () => json(200, { date: '2026-12-21' }),
+    'GET /api/monitoring': () => json(200, page),
+    'GET /api/monitoring/136': () => json(200, { record, photoAvailable: true }),
+    'GET /api/monitoring/136/photo': () => new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), { status: 200, headers: { 'Content-Type': 'image/jpeg' } }),
+    'GET /api/monitoring/137/photo': () => json(404, { code: 'PHOTO_NOT_FOUND', message: 'Foto bukti tidak tersedia.' }),
+    'GET /api/monitoring/employees/12/history': () => json(200, page),
+    'GET /api/monitoring/employees/12/summary': () => json(503, { code: 'MONITORING_UNAVAILABLE', message: 'Layanan monitoring sedang tidak menjawab. Coba lagi nanti.' }),
+  })
+  const client = createHttpClient(BASE, { fetch: api.fetch })
+  await client.auth.login({ email: ratna.email, password: 'sandi-uji' })
+  const search = (method: string, path: string, index = 0) => api.to(method, path)[index]?.url.search
+
+  // Lists: empty search/division omitted, active=false kept, sort → sortBy + direction (tab counts send none).
+  await client.employees.divisions()
+  await client.employees.list({ page: 2, pageSize: 10, search: '', divisionId: '', active: false, sort: { field: 'nik', direction: 'asc' } })
+  await client.employees.list({ page: 1, pageSize: 1, search: 'emp 0', divisionId: '3', active: true })
+  assert.equal(search('GET', '/api/employees'), '?page=2&pageSize=10&active=false&sortBy=nik&direction=asc')
+  assert.equal(search('GET', '/api/employees', 1), '?page=1&pageSize=1&search=emp+0&divisionId=3&active=true')
+  assert.deepEqual(await client.employees.detail('12'), member)
+  await client.monitoring.summary({})
+  await client.monitoring.summary({ date: '2026-12-21', divisionId: '2' })
+  assert.deepEqual(api.to('GET', '/api/monitoring/summary').map(call => call.url.search), ['', '?date=2026-12-21&divisionId=2'])
+  await client.monitoring.list({ date: '2026-12-21', page: 2, pageSize: 10, search: 'Nadia', status: 'BELUM_ABSEN', sort: { field: 'checkedInAt', direction: 'asc' } })
+  assert.equal(search('GET', '/api/monitoring'), '?date=2026-12-21&page=2&pageSize=10&search=Nadia&status=BELUM_ABSEN&sortBy=checkedInAt&direction=asc')
+  await client.monitoring.employeeHistory('12', { month: '2026-12', page: 1, pageSize: 10, sort: { field: 'date', direction: 'desc' } })
+  assert.equal(search('GET', '/api/monitoring/employees/12/history'), '?month=2026-12&page=1&pageSize=10&sortBy=date&direction=desc')
+  await assert.rejects(client.monitoring.employeeSummary('12', '2026-12'), { status: 503, code: 'MONITORING_UNAVAILABLE' })
+  assert.equal(search('GET', '/api/monitoring/employees/12/summary'), '?month=2026-12')
+  assert.equal((await client.monitoring.detail('136')).photoAvailable, true)
+
+  // Evidence: an authenticated Blob; an error answer is still an ApiError, never image bytes.
+  const blob = await client.monitoring.photo('136')
+  assert.ok(blob instanceof Blob)
+  assert.equal(blob.type, 'image/jpeg')
+  assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())], [0xff, 0xd8, 0xff, 0xd9])
+  await assert.rejects(client.monitoring.photo('137'), { status: 404, code: 'PHOTO_NOT_FOUND' })
+
+  // Mutations: multipart with the B3 field names and the CSRF token, browser-set boundary, 204 without a body.
+  const avatar = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'avatar.png', { type: 'image/png' })
+  await client.employees.create({ nik: 'EMP-099', name: 'Uji Sintetis', email: 'uji.sintetis@dexa.example', divisionId: '1', active: true, profilePhoto: avatar })
+  await client.employees.update('12', { divisionId: '3', active: false })
+  assert.equal(await client.employees.softDelete('12'), undefined)
+  const [created] = api.to('POST', '/api/employees')
+  const [updated] = api.to('PATCH', '/api/employees/12')
+  assert.deepEqual(parts(created?.init.body), {
+    nik: 'EMP-099', name: 'Uji Sintetis', email: 'uji.sintetis@dexa.example', divisionId: '1', active: 'true', profilePhoto: 'file:avatar.png:4:image/png',
+  })
+  // Without a new photo nothing replaces the avatar; false is sent, not dropped.
+  assert.deepEqual(parts(updated?.init.body), { divisionId: '3', active: 'false' })
+  for (const call of [created, updated, ...api.to('DELETE', '/api/employees/12')]) {
+    assert.equal(call?.headers.get('X-CSRF-Token'), 'csrf-ratna')
+    assert.equal(call?.headers.get('Content-Type'), null)
+  }
+  for (const call of api.calls) {
+    assert.equal(call.init.credentials, 'include')
+    if (call.method === 'GET') assert.equal(call.headers.get('X-CSRF-Token'), null)
+  }
+})
+
+test('master form errors keep the B3 field names the employee form reads', async () => {
+  const api = server({
+    'POST /api/auth/login': signIn(ratna, 'csrf-ratna'),
+    'POST /api/employees': () => json(409, { code: 'EMPLOYEE_CONFLICT', message: 'NIK sudah terdaftar.', fields: { nik: ['NIK sudah terdaftar. Gunakan NIK lain.'] } }),
+    'PATCH /api/employees/12': () => json(413, { code: 'PHOTO_TOO_LARGE', message: 'Ukuran foto profil maksimal 2 MB.', fields: { profilePhoto: ['Ukuran foto profil maksimal 2 MB.'] } }),
+  })
+  const client = createHttpClient(BASE, { fetch: api.fetch })
+  await client.auth.login({ email: ratna.email, password: 'sandi-uji' })
+  await assert.rejects(client.employees.create({ nik: 'EMP-018', name: 'Uji', email: 'uji@dexa.example', divisionId: '1', active: true }),
+    { status: 409, code: 'EMPLOYEE_CONFLICT', fields: { nik: ['NIK sudah terdaftar. Gunakan NIK lain.'] } })
+  await assert.rejects(client.employees.update('12', { profilePhoto: photo() }),
+    { status: 413, code: 'PHOTO_TOO_LARGE', fields: { profilePhoto: ['Ukuran foto profil maksimal 2 MB.'] } })
 })
 
 test('logout sends the CSRF token, accepts 204 without a body and only then forgets the session', async () => {

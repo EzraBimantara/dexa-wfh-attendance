@@ -9,9 +9,10 @@ import { ApiError, normalizeError } from '../errors'
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>
 export interface RequestSpec {
-  method?: 'GET' | 'POST' | 'PUT'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   path: string
-  query?: Readonly<Record<string, string | number | undefined>>
+  // undefined is omitted; false and 0 are real values and are sent.
+  query?: Readonly<Record<string, string | number | boolean | undefined>>
   json?: unknown
   form?: FormData
   headers?: Readonly<Record<string, string>>
@@ -84,9 +85,12 @@ export function createHttpSession(baseUrl: string, fetcher: FetchLike) {
     return response
   }
 
-  async function read<T>(response: Response, ticket: number): Promise<T> {
+  // JSON by default; 204 has no body (soft delete) and the evidence photo is read as a Blob.
+  async function read<T>(response: Response, ticket: number, as: 'json' | 'blob' = 'json'): Promise<T> {
     let data: T
-    try { data = await response.json() as T } catch (error) {
+    try {
+      data = response.status === 204 ? undefined as T : await (as === 'blob' ? response.blob() : response.json()) as T
+    } catch (error) {
       if (isAbort(error)) throw error
       throw new ApiError(502, 'INVALID_RESPONSE', 'Respons server tidak dapat dibaca.')
     }
@@ -182,6 +186,12 @@ export function createHttpSession(baseUrl: string, fetcher: FetchLike) {
       if (unseenSwitch) throw switched()
       const ticket = revision
       return read<T>(await send({ path, query, signal: opt?.signal }, ticket), ticket)
+    },
+    // Binary GET (HRD evidence photo): an error answer is still parsed as ErrorBody by send().
+    async blob(path: string, opt?: RequestOptions): Promise<Blob> {
+      if (unseenSwitch) throw switched()
+      const ticket = revision
+      return read<Blob>(await send({ path, signal: opt?.signal }, ticket), ticket, 'blob')
     },
     async mutate<T>(spec: RequestSpec): Promise<T> {
       const { response, ticket } = await authenticated(spec)
