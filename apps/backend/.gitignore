@@ -1,0 +1,10 @@
+node_modules/
+dist/
+# Secret lokal. Hanya .env.example yang dilacak.
+.env
+.env.*
+!.env.example
+# Foto bukti dan avatar privat (termasuk fixture seed).
+storage/
+*.log
+*.tsbuildinfo
