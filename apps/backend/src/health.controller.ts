@@ -2,6 +2,7 @@ import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/co
 import { ClientProxy } from '@nestjs/microservices'
 import { firstValueFrom, timeout } from 'rxjs'
 import { DataSource } from 'typeorm'
+import { Public } from './auth/auth.guard'
 import { MONITORING_CLIENT, MONITORING_PING, MONITORING_TIMEOUT_MS, type MonitoringPingReply } from './monitoring/contract'
 
 type Status = 'up' | 'down'
@@ -19,7 +20,8 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return Promise.race([promise, expired]).finally(() => clearTimeout(timer))
 }
 
-/** Smoke test B1. Respons hanya berisi status; error, stack trace dan query tidak pernah dikirim. */
+/** Smoke test B1, publik di luar prefix /api. Respons hanya berisi status; error, stack trace dan query tidak pernah dikirim. */
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(

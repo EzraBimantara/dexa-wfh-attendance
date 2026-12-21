@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseEnv } from 'node:util'
@@ -18,7 +19,16 @@ export interface DbConfig extends Endpoint {
   readonly username: string
   readonly password: string
 }
-export interface ApiConfig { readonly nodeEnv: NodeEnv; readonly port: number; readonly monitoring: Endpoint; readonly db: DbConfig }
+export interface ApiConfig {
+  readonly nodeEnv: NodeEnv
+  readonly port: number
+  readonly monitoring: Endpoint
+  readonly db: DbConfig
+  /** Satu-satunya origin web yang boleh memakai cookie sesi (CORS dan pemeriksaan Origin mutasi). */
+  readonly webOrigin: string
+  /** Kunci HMAC token CSRF (B0 §3). */
+  readonly csrfSecret: string
+}
 export interface MonitoringConfig { readonly nodeEnv: NodeEnv; readonly listen: Endpoint; readonly db: DbConfig }
 export interface MigrationConfig { readonly nodeEnv: NodeEnv; readonly db: DbConfig }
 export interface SeedConfig {
@@ -27,6 +37,14 @@ export interface SeedConfig {
   readonly employeePassword: string
   readonly hrdPassword: string
 }
+
+/** Token DI Nest untuk ApiConfig. */
+export const API_CONFIG = Symbol('API_CONFIG')
+/**
+ * WEB_ORIGIN bawaan di luar production: Vite (port 5173) pada host yang sama dengan API, agar cookie
+ * SameSite=Lax tetap terkirim. localhost dan 127.0.0.1 adalah site berbeda.
+ */
+export const DEV_WEB_ORIGIN = 'http://127.0.0.1:5173'
 
 /** Pesan hanya menyebut nama variabel dan aturannya, tidak pernah nilainya. */
 export class ConfigError extends Error {
@@ -84,6 +102,35 @@ class EnvReader {
     return value as NodeEnv
   }
 
+  /** Origin http(s) persis, tanpa path atau garis miring akhir. Nilai kosong memakai fallback bila ada. */
+  origin(name: string, fallback?: string): string {
+    const value = this.env[name]?.trim() || fallback || ''
+    if (!value) {
+      this.problems.push(`${name} wajib diisi`)
+      return value
+    }
+    let origin: string | undefined
+    try {
+      const url = new URL(value)
+      if (url.protocol === 'http:' || url.protocol === 'https:') origin = url.origin
+    } catch {
+      origin = undefined
+    }
+    if (origin !== value) this.problems.push(`${name} harus origin http(s) tanpa path, misalnya ${DEV_WEB_ORIGIN}`)
+    return value
+  }
+
+  /** Secret HMAC: wajib bila `required`; bila kosong dan tidak wajib, dibuat acak untuk proses ini saja. */
+  hmacSecret(name: string, required: boolean): string {
+    const value = this.env[name] ?? ''
+    if (!value) {
+      if (required) this.problems.push(`${name} wajib diisi di production`)
+      return randomBytes(32).toString('base64url')
+    }
+    if (value.length < 32 || value.length > 1024) this.problems.push(`${name} harus 32–1024 karakter`)
+    return value
+  }
+
   require(condition: boolean, problem: string): void {
     if (!condition) this.problems.push(problem)
   }
@@ -104,14 +151,21 @@ function database(reader: EnvReader, user: string, password: string): DbConfig {
   }
 }
 
-/** Proses api: akun DB api saja, ditambah alamat monitoring yang dipanggil. */
+/**
+ * Proses api: akun DB api saja, alamat monitoring yang dipanggil, origin web dan secret CSRF. Di luar
+ * production, WEB_ORIGIN dan CSRF_SECRET boleh kosong (DEV_WEB_ORIGIN dan secret acak per proses).
+ */
 export function loadApiConfig(env: Env = readEnvFile()): ApiConfig {
   const reader = new EnvReader(env)
+  const nodeEnv = reader.nodeEnv()
+  const production = nodeEnv === 'production'
   return reader.done({
-    nodeEnv: reader.nodeEnv(),
+    nodeEnv,
     port: reader.port('API_PORT'),
     monitoring: { host: reader.text('MONITORING_HOST'), port: reader.port('MONITORING_PORT') },
     db: database(reader, 'DB_API_USER', 'DB_API_PASSWORD'),
+    webOrigin: reader.origin('WEB_ORIGIN', production ? undefined : DEV_WEB_ORIGIN),
+    csrfSecret: reader.hmacSecret('CSRF_SECRET', production),
   })
 }
 
