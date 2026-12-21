@@ -1,7 +1,7 @@
-# Dexa WFH · Backend (B1)
+# Dexa WFH · Backend (B1–B2)
 
 Dua proses NestJS 11 dengan satu MySQL 8.4, sesuai [ERD](../../docs/backend/erd.md) dan [kontrak](../../docs/api/contract.md):
-- `api` adalah HTTP `127.0.0.1:3000`.
+- `api` adalah HTTP `127.0.0.1:3000`: `GET /health` dan route `/api/auth/*`.
 - `monitoring` adalah Nest TCP internal `127.0.0.1:4001`.
 
 ## Dari checkout bersih (PowerShell)
@@ -93,9 +93,34 @@ Seed ulang hanya menambah baris yang belum ada. Tanggal acuan diambil dari seed 
 
 Hash disimpan dengan format scrypt `node:crypto` (PHC). Enam belas karyawan lain belum memiliki akses awal (`password_hash` NULL), sesuai B0.
 
-## Batas B1
+## Auth, sesi dan CSRF (B2)
 
-- Endpoint hanya `GET /health`. Respons 200 berisi status api, DB dan monitoring. Bila salah satunya belum siap, respons 503 `{"status":"degraded",…}` tanpa detail error.
-- Monitoring hanya menangani `monitoring.ping`.
-- Belum ada auth, CRUD, upload, endpoint absensi, query monitoring bisnis, maupun integrasi HTTP React.
+Route API memakai prefix `/api`, misalnya base URL `http://127.0.0.1:3000/api`. `GET /health` tetap publik di luar prefix.
+
+| Route | Syarat | Respons |
+|---|---|---|
+| `POST /api/auth/login` | Publik. Body JSON `{email, password}` dan `Origin` sama dengan `WEB_ORIGIN` | 200 `User`, cookie `dexa_session`, header `X-CSRF-Token` |
+| `GET /api/auth/me` | Sesi valid | 200 `User` dan `X-CSRF-Token` yang sama untuk sesi tersebut |
+| `POST /api/auth/logout` | Sesi opsional; bila sesi valid wajib `X-CSRF-Token` | 204 dan cookie dihapus, juga bila sesi sudah tidak ada |
+
+- Cookie berisi token opaque 32 byte: `HttpOnly; SameSite=Lax; Path=/; Max-Age=43200`, dan `Secure` hanya di production. Tabel `sessions` hanya menyimpan SHA-256 token. Masa berlaku absolut 12 jam, dan request GET tidak menulis ke DB.
+- Setiap request bersesi memeriksa sesi, `expires_at`, `revoked_at`, `users.is_active` dan, untuk EMPLOYEE, `employees.deleted_at`. Bila gagal: 401 `UNAUTHENTICATED` dan cookie dihapus.
+- Login gagal karena alasan apa pun menghasilkan 401 `INVALID_CREDENTIALS` generik. Kegagalan DB menjadi 500 `INTERNAL_ERROR`.
+- Setiap mutasi wajib `Origin` yang sama persis dengan `WEB_ORIGIN`. Mutasi bersesi juga wajib `X-CSRF-Token` = base64url(HMAC-SHA256(`CSRF_SECRET`, token sesi)). Bila gagal: 403 `CSRF_TOKEN_INVALID`, dan sesi tidak berubah.
+- Guard global mewajibkan sesi untuk semua route kecuali yang ditandai `@Public()`. `@Roles(...)` membatasi role dengan 403 `FORBIDDEN`; role selalu dibaca dari DB.
+- CORS hanya untuk `WEB_ORIGIN` dengan credentials dan mengekspos `X-CSRF-Token`. Respons `/api` memakai `Cache-Control: no-store` dan ErrorBody B0.
+- `revokeUserSessions` di `src/auth/auth.service.ts` disiapkan untuk transaksi deaktivasi dan soft delete B3, tanpa endpoint.
+
+**Pemetaan adapter HTTP frontend (B6)**
+- `VITE_API_BASE_URL=http://127.0.0.1:3000/api`, dan web dibuka di `http://127.0.0.1:5173`, bukan `localhost`.
+- Semua request memakai `credentials: 'include'`.
+- Simpan `X-CSRF-Token` dari login atau `me` hanya di memori, lalu kirim pada setiap mutasi. Setelah reload atau api restart, ambil ulang lewat `GET /auth/me`.
+- 401 dari `me` berarti tamu. 403 `CSRF_TOKEN_INVALID` berarti token perlu diambil ulang.
+
+## Batas B2
+
+- Endpoint hanya `GET /health` dan tiga route auth di atas. Respons health 200 berisi status api, DB dan monitoring. Bila salah satunya belum siap, respons 503 `{"status":"degraded",…}` tanpa detail error.
+- Monitoring hanya menangani `monitoring.ping` dan tidak dipakai oleh auth.
+- `avatarUrl` selalu `null` sampai route avatar dan upload tersedia.
+- Belum ada CRUD, profil, upload, endpoint absensi, query monitoring bisnis, rate limiting login, pembersihan sesi kedaluwarsa, maupun integrasi HTTP React.
 - `down()` pada migration hanya untuk rollback eksplisit dan sengaja tidak punya script npm.
