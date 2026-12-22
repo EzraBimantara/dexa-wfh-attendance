@@ -4,7 +4,7 @@ import { attendanceRules as rules } from '../src/lib/attendance/rules'
 import { atWib, instantMs } from '../src/lib/date-time/wib'
 import type { AttendanceRecord, AttendanceState } from '../src/types'
 import {
-  actionFor, badgeFor, clockHeading, clockTime, dateLine, poseFor, railDescription, railFraction, railNowLabel,
+  actionFor, badgeFor, clockHeading, clockTime, dateLine, heroCtaFor, poseFor, railDescription, railFraction, railNowLabel,
   railSegments, scheduleTexts, scheduleTime,
 } from '../src/features/attendance/clock-card-model'
 
@@ -144,4 +144,15 @@ test('actionFor follows DECISIONS 6 and canSubmit', () => {
   assert.deepEqual(actionFor(undefined), { kind: 'none', label: 'Memuat status…', icon: 'retry' })
   assert.deepEqual(actionFor(undefined, { error: true }), { kind: 'retry', label: 'Coba lagi', icon: 'retry' })
   assert.equal(actionFor(states.onTime, { error: true }).kind, 'retry')
+})
+
+test('heroCtaFor (09 banner) exists only while canSubmit holds and reuses the ClockCard countdown', () => {
+  assert.equal(heroCtaFor(states.onTime, ms(FRIDAY, '07:30:00')), 'Absen sekarang · sisa 30 menit')
+  assert.equal(heroCtaFor(states.onTime, ms(FRIDAY, '07:59:30')), 'Absen sekarang · sisa 1 menit')
+  assert.equal(heroCtaFor(states.onTime, null), 'Absen sekarang · sisa 30 menit')
+  assert.equal(heroCtaFor(states.late, ms(FRIDAY, '08:12:00')), 'Absen sekarang')
+  for (const state of [states.beforeOpen, states.closed, states.weekend, states.submittedOnTime, states.submittedLate, undefined]) {
+    assert.equal(heroCtaFor(state, ms(FRIDAY, '07:30:00')), null)
+  }
+  assert.equal(heroCtaFor(states.onTime, ms(FRIDAY, '07:30:00'), { error: true }), null)
 })

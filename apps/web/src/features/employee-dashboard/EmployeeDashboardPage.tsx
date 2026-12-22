@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../api/errors'
 import { DEMO_LOCATION } from '../../api/demo-options'
-import { PageHeader } from '../../components/layout/PageHeader'
 import { Skeleton } from '../../components/ui/Skeleton'
 import { attendanceMetrics } from '../../lib/attendance/metrics'
 import { attendanceRules } from '../../lib/attendance/rules'
@@ -11,7 +10,7 @@ import { wibParts } from '../../lib/date-time/wib'
 import type { AttendanceRecord, AttendanceState, AttendanceStatus, Month } from '../../types'
 import { useAuth } from '../auth/auth-context'
 import { isMonth, lastWorkdays, monthOf, monthsFor, pickDays, shiftMonth, toInstant } from '../attendance/clock-sync'
-import { poseFor } from '../attendance/clock-card-model'
+import { heroCtaFor, poseFor } from '../attendance/clock-card-model'
 import { AttendanceCalendar } from '../attendance/components/AttendanceCalendar'
 import { ClockCard } from '../attendance/components/ClockCard'
 import {
@@ -19,6 +18,7 @@ import {
   useBoundaryRefresh, useSelfEmployee, useServerClock,
 } from '../attendance/queries'
 import { ArrivalChart } from './components/ArrivalChart'
+import { DashboardHero } from './components/DashboardHero'
 import { LateCard, PunctualityCard, RecentRecords } from './components/MonthCards'
 import './dashboard.css'
 
@@ -30,8 +30,9 @@ const SIMULATED_LOCATION = import.meta.env.DEV && import.meta.env.VITE_API_MODE 
 const AttendanceDialog = lazy(() => import('../attendance/components/AttendanceDialog').then(module => ({ default: module.AttendanceDialog })))
 const AttendanceSuccess = lazy(() => import('../attendance/components/AttendanceSuccess').then(module => ({ default: module.AttendanceSuccess })))
 const AttendanceReceipt = lazy(() => import('../attendance/components/AttendanceReceipt').then(module => ({ default: module.AttendanceReceipt })))
+const DekaGuideDialog = lazy(() => import('./components/DekaGuideDialog').then(module => ({ default: module.DekaGuideDialog })))
 
-type OverlayState = null | { kind: 'dialog' } | { kind: 'success'; record: AttendanceRecord } | { kind: 'receipt'; id: string }
+type OverlayState = null | { kind: 'dialog' } | { kind: 'success'; record: AttendanceRecord } | { kind: 'receipt'; id: string } | { kind: 'guide' }
 
 const hhmm = (time: string) => time.slice(0, 5).replace(':', '.')
 
@@ -74,7 +75,7 @@ function introFor(state: AttendanceState | undefined, nowMs: number | null, fail
 // Stand-in while the server date (and therefore the month) is unknown. Never shows a guessed
 // month; when the state failed, the ClockCard carries the retry.
 function PendingCard({ label, failed }: { label: string; failed: boolean }) {
-  return <section aria-label={label} aria-busy={!failed || undefined} className="rounded-card bg-surface p-calendar shadow-card">
+  return <section aria-label={label} aria-busy={!failed || undefined} className="dashboard-pending rounded-card bg-surface p-calendar shadow-card">
     {failed
       ? <p className="text-small text-secondary">{label} tersedia setelah status absensi berhasil dimuat.</p>
       : <><Skeleton variant="line" count={2} /><div className="mt-6"><Skeleton variant="card" /></div></>}
@@ -147,30 +148,43 @@ export function EmployeeDashboardPage() {
   const chartError = issue(chartFirst.error ?? (chartMonths[1] ? chartSecond.error : null))
   const receiptMissing = receipt.error instanceof ApiError && receipt.error.status === 404
   const period = month && month !== currentMonth ? formatMonth(month) : 'bulan ini'
+  // The banner and the ClockCard read the same live state: one pose, one start callback, and the
+  // banner CTA exists only while canSubmit holds (heroCtaFor).
+  const clockStatus = { loading: stateQuery.isPending, error: !!stateError }
+  const pose = poseFor(live, clockStatus)
+  const start = () => setOverlay({ kind: 'dialog' })
 
   return <div className="employee-dashboard">
-    <PageHeader title={greetingFor(user?.name, nowMs)} subtitle={introFor(live, nowMs, !!stateError)} />
+    <DashboardHero title={greetingFor(user?.name, nowMs)} intro={introFor(live, nowMs, !!stateError)}
+      cta={heroCtaFor(live, nowMs, clockStatus)} pose={pose} onStart={start} onGuide={() => setOverlay({ kind: 'guide' })} />
 
+    {/* Named grid areas (dashboard.css) re-pair the cards at medium widths; the DOM stays in desktop order. */}
     <div className="dashboard-row dashboard-row--main">
-      <ClockCard value={live} nowMs={nowMs} loading={stateQuery.isPending || (!!stateError && stateQuery.isFetching)} error={stateError}
-        onRetry={() => { void stateQuery.refetch() }}
-        pose={poseFor(live, { loading: stateQuery.isPending, error: !!stateError })}
-        onStart={() => setOverlay({ kind: 'dialog' })}
-        onReceipt={id => setOverlay({ kind: 'receipt', id })} />
-      {month
-        ? <PunctualityCard breakdown={breakdown} period={period} loading={calendar.isPending}
-          error={calendar.data ? undefined : issue(calendar.error)} onRetry={() => { void calendar.refetch() }} />
-        : <PendingCard label="Tepat waktu" failed={!!stateError} />}
-      {today
-        ? <ArrivalChart days={chartReady ? chartDays.filter(day => day !== undefined) : undefined}
-          today={today} cutoff={attendanceRules.cutoff}
-          loading={!chartReady && !chartError} error={chartReady ? undefined : chartError}
-          onRetry={() => { void chartFirst.refetch(); if (chartMonths[1]) void chartSecond.refetch() }} />
-        : <PendingCard label="Jam masuk 7 hari terakhir" failed={!!stateError} />}
-      {month
-        ? <LateCard days={calendar.data} period={period} loading={calendar.isPending}
-          error={calendar.data ? undefined : issue(calendar.error)} onRetry={() => { void calendar.refetch() }} />
-        : <PendingCard label="Total terlambat" failed={!!stateError} />}
+      <div className="dashboard-cell" data-card="clock">
+        <ClockCard value={live} nowMs={nowMs} loading={stateQuery.isPending || (!!stateError && stateQuery.isFetching)} error={stateError}
+          onRetry={() => { void stateQuery.refetch() }} pose={pose} mascot={false}
+          onStart={start} onReceipt={id => setOverlay({ kind: 'receipt', id })} />
+      </div>
+      <div className="dashboard-cell" data-card="punctuality">
+        {month
+          ? <PunctualityCard breakdown={breakdown} period={period} loading={calendar.isPending}
+            error={calendar.data ? undefined : issue(calendar.error)} onRetry={() => { void calendar.refetch() }} />
+          : <PendingCard label="Tepat waktu" failed={!!stateError} />}
+      </div>
+      <div className="dashboard-cell" data-card="arrival">
+        {today
+          ? <ArrivalChart days={chartReady ? chartDays.filter(day => day !== undefined) : undefined}
+            today={today} cutoff={attendanceRules.cutoff}
+            loading={!chartReady && !chartError} error={chartReady ? undefined : chartError}
+            onRetry={() => { void chartFirst.refetch(); if (chartMonths[1]) void chartSecond.refetch() }} />
+          : <PendingCard label="Jam masuk 7 hari terakhir" failed={!!stateError} />}
+      </div>
+      <div className="dashboard-cell" data-card="late">
+        {month
+          ? <LateCard days={calendar.data} period={period} loading={calendar.isPending}
+            error={calendar.data ? undefined : issue(calendar.error)} onRetry={() => { void calendar.refetch() }} />
+          : <PendingCard label="Total terlambat" failed={!!stateError} />}
+      </div>
     </div>
 
     {month && today
@@ -197,6 +211,8 @@ export function EmployeeDashboardPage() {
       record={receipt.data} employee={self.data} loading={receipt.isPending || (receipt.isFetching && !receipt.data)} missing={receiptMissing}
       error={receiptMissing || receipt.data ? undefined : issue(receipt.error)} onRetry={() => { void receipt.refetch() }}
       demo={demoAvailable} />}
+    {/* The demo sentence of the guide follows the same DEV + mock gate as the simulated location. */}
+    {overlay?.kind === 'guide' && <DekaGuideDialog onClose={() => setOverlay(null)} demo={SIMULATED_LOCATION !== undefined && demoAvailable} />}
     </Suspense>
   </div>
 }

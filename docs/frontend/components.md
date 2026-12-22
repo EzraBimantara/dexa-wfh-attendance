@@ -140,8 +140,10 @@ Toast muncul atau dismissed, role status untuk info, alert untuk error, close da
 ### 10.1 ClockCard
 
 ~~~ts
-type ClockCardProps = Loadable & { value?: AttendanceState; nowMs: number | null; pose: DekaPose; onStart: Action; onReceipt: (id: string) => void }
+type ClockCardProps = Loadable & { value?: AttendanceState; nowMs: number | null; pose: DekaPose; onStart: Action; onReceipt: (id: string) => void; mascot?: boolean }
 ~~~
+
+Referensi 09: dashboard memakai `mascot={false}` karena Deka berdiri di banner DashboardHero (tombol pembuka Panduan Deka). Banner menampilkan CTA kedua "Absen sekarang" hanya saat `canSubmit`, dengan sisa menit dari `heroCtaFor` yang memakai angka utama ClockCard; kedua tombol memanggil callback `onStart` yang sama.
 
 | State | Badge | Angka utama | Tombol | Pose |
 |---|---|---|---|---|
@@ -254,7 +256,7 @@ EmployeeForm create/edit menjaga nilai ketika gagal. Validasi NIK/email unik, di
 |---|---|
 | Login | LoginForm, Button, Input, Toast, DemoControls khusus dev/mock |
 | Semua route privat | AppShell, Topbar, Sidebar, PageHeader, Drawer, LogoutDialog, Toast |
-| Dashboard Karyawan | ClockCard, kartu Tepat waktu dan Total terlambat, ArrivalChart, AttendanceCalendar, Riwayat absensi terbaru, DemoControls |
+| Dashboard Karyawan | DashboardHero (banner 09 dengan Deka dan CTA kedua), DekaGuideDialog, ClockCard tanpa maskot, kartu Tepat waktu dan Total terlambat, ArrivalChart, AttendanceCalendar, Riwayat absensi terbaru, DemoControls |
 | Alur absensi | AttendanceDialog, CameraCapture, LocationCard, AttendanceSuccess, AttendanceReceipt |
 | Riwayat | HistoryFilters, HistoryTable, Pagination, AttendanceReceipt |
 | Profil | ProfileBanner, ProfilePhotoDialog, EmployeeInformation, WorkSchedule, RecentAttendance |

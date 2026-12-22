@@ -1,13 +1,78 @@
-/* Employee dashboard frame (mockup 06 "Opsi A: kartu putih"): four white cards in one row on
-   wide screens (the clock card slightly wider), 2 × 2 from 1001 to 1340 px, one column below;
-   then the full-width calendar and the recent records. Breakpoints follow 06 (viewport). */
+/* Employee dashboard frame. Layout from mockup 06 "Opsi A", banner and surfaces from reference 09:
+   the brand-tint welcome banner, then four cards (the white clock card slightly wider) in one row on
+   wide screens, paired from 1001 to 1340 px (clock | arrival, punctuality | late), one column below;
+   then the full-width calendar and the recent records. Breakpoints follow 06/09 (viewport). Every
+   rule is scoped to the dashboard so Riwayat, Profil and the HRD pages keep their own look. */
 .employee-dashboard { font-variant-numeric: tabular-nums; }
+
+/* ── 09 .welcome-hero: tinted banner, decorative art bottom right, Deka in front of it ─────────── */
+.dashboard-hero { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 172px;
+  margin-bottom: var(--space-cards); padding: 26px 32px; overflow: hidden; border-radius: var(--radius-card); background: var(--brand-tint); }
+.dashboard-hero__art { position: absolute; inset: 0 0 0 auto; z-index: -1; width: min(66%, 560px); height: 100%;
+  object-fit: contain; object-position: right bottom; pointer-events: none; user-select: none; }
+.dashboard-hero__copy { position: relative; z-index: 1; max-width: 56%; min-width: 0; }
+.dashboard-hero__title { font-size: clamp(1.5rem, 2.1vw, 1.9rem); font-weight: 750; letter-spacing: -.035em; line-height: 1.25; color: var(--text);
+  overflow-wrap: anywhere; }
+.dashboard-hero__intro { margin-top: 6px; color: var(--secondary); font-weight: 500; line-height: 1.55; }
+.dashboard-hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 16px; }
+.dashboard-hero__cta > button { padding-inline: 22px; font-weight: 700; }
+.dashboard-hero__guide { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border-radius: 6px;
+  color: var(--brand-dark); font-size: var(--font-small); font-weight: 650; }
+.dashboard-hero__guide:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dashboard-hero__deka { position: absolute; z-index: 1; right: min(9%, 116px); bottom: -10px; width: clamp(120px, 13vw, 172px);
+  padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; }
+.dashboard-hero__deka > img { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 20px rgb(165 40 35 / 28%));
+  pointer-events: none; user-select: none; }
+.dashboard-hero__deka > img[data-pose='rest'] { transform: scale(1.08); transform-origin: bottom center; }
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-hero__deka { transition: transform var(--duration-fast) var(--ease-out); }
+  .dashboard-hero__deka:hover { transform: translateY(-4px); }
+}
+/* 09 ≤ 760 px: the copy keeps clear of the 96 px Deka; the banner grows with its content. */
+@media (max-width: 760px) {
+  .dashboard-hero { min-height: 150px; padding: 22px 18px; }
+  .dashboard-hero__copy { max-width: calc(100% - 98px); }
+  .dashboard-hero__art { mask-image: linear-gradient(90deg, transparent, black 45%); -webkit-mask-image: linear-gradient(90deg, transparent, black 45%); }
+  .dashboard-hero__deka { right: 6px; bottom: -6px; width: 96px; }
+}
+
+/* ── Main row: named areas keep the DOM (and the focus order) in desktop order at every width ─── */
 .dashboard-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-cards); align-items: stretch; }
-.dashboard-row > * { min-width: 0; }
+.dashboard-row--main { grid-template-areas: 'clock' 'punctuality' 'arrival' 'late'; }
+.dashboard-cell { display: flex; min-width: 0; }
+.dashboard-cell > * { flex: 1 1 auto; min-width: 0; }
+.dashboard-cell[data-card='clock'] { grid-area: clock; }
+.dashboard-cell[data-card='punctuality'] { grid-area: punctuality; }
+.dashboard-cell[data-card='arrival'] { grid-area: arrival; }
+.dashboard-cell[data-card='late'] { grid-area: late; }
+@media (max-width: 620px) {
+  /* 09 ≤ 620 px: the illustration becomes a 123 px strip along the top of the banner. */
+  .dashboard-hero__art { top: 0; bottom: auto; height: 123px; }
+}
 @media (min-width: 1001px) and (max-width: 1340px) {
-  .dashboard-row--main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-row--main { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'clock arrival' 'punctuality late'; }
 }
 @media (min-width: 1341px) {
-  .dashboard-row--main { grid-template-columns: minmax(330px, 1.18fr) repeat(3, minmax(0, 1fr)); }
+  .dashboard-row--main { grid-template-columns: minmax(330px, 1.18fr) repeat(3, minmax(0, 1fr)); grid-template-areas: 'clock punctuality arrival late'; }
 }
 .dashboard-calendar { margin-top: var(--space-cards); }
+
+/* ── 09 v8 hierarchy: the white clock card stands out, the supporting cards and the calendar recede.
+   Only backgrounds are translucent; text, figures, bars, buttons and focus rings keep their tokens. */
+.employee-dashboard .dashboard-cell[data-card='clock'] > .clock-card { outline: 1.5px solid var(--brand-border); outline-offset: -1.5px;
+  box-shadow: 0 14px 34px rgb(223 49 49 / 9%), 0 2px 6px rgb(15 23 42 / 5%); }
+.employee-dashboard :is(.month-card, .arrival-chart, .dashboard-pending, .att-cal.dashboard-calendar) {
+  background: rgb(255 255 255 / 62%); box-shadow: 0 2px 10px rgb(15 23 42 / 2.8%); }
+/* Plain day tiles only: the status tints, today's outline, the dimming filter and the details keep their rules. */
+.employee-dashboard .att-cal__circle:not(.is-good, .is-late, .is-absent, .is-off, .is-today) { background: rgb(255 255 255 / 55%); }
+
+/* ── 09 v7: the stat card footer fills the card and spreads its parts; bar 10 px, late list gap 14 px. */
+.employee-dashboard .month-card__foot { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: space-evenly; padding-top: 12px; }
+.employee-dashboard .month-split { height: 10px; }
+.employee-dashboard .month-split-key, .employee-dashboard .month-card__meta { margin-top: 0; }
+.employee-dashboard .late-list { gap: 14px; }
+
+/* ── Panduan Deka (Overlay body) ─────────────────────────────────────────────────────────────── */
+.deka-guide { display: grid; gap: 14px; margin: 0; }
+.deka-guide dt { font-weight: 700; color: var(--text); }
+.deka-guide dd { margin: 4px 0 0; color: var(--secondary); font-size: var(--font-small); line-height: 1.55; }

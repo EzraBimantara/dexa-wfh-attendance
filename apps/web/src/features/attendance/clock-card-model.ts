@@ -222,6 +222,13 @@ export function figureFor(state: AttendanceState | undefined, nowMs: number | nu
   }
 }
 
+// 09 banner CTA: shown only while the state allows a submit. TEPAT_WAKTU appends the minutes
+// left from figureFor, so the banner and the ClockCard figure always agree.
+export function heroCtaFor(state: AttendanceState | undefined, nowMs: number | null, status?: ClockStatus): string | null {
+  if (status?.error || !state?.canSubmit) return null
+  return state.state === 'TEPAT_WAKTU' ? `Absen sekarang · sisa ${figureFor(state, nowMs).value}` : 'Absen sekarang'
+}
+
 export interface RailProgress {
   fraction: number  // now between opens (0) and closes (1)
   cutoff: number    // position of the cutoff on the same scale

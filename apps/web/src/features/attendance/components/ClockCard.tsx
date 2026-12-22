@@ -7,10 +7,7 @@ import { formatWibTime } from '../../../lib/date-time/format'
 import { instantMs } from '../../../lib/date-time/wib'
 import { actionFor, dateLine, figureFor, pillFor, railLabel, railPoints, railProgress } from '../clock-card-model'
 import type { DekaPose } from '../clock-card-model'
-import dekaRest from '../../../assets/mascot/deka-rest.webp'
-import dekaSuccess from '../../../assets/mascot/deka-success.webp'
-import dekaWave from '../../../assets/mascot/deka-wave.webp'
-import dekaWorking from '../../../assets/mascot/deka-working.webp'
+import { dekaArt } from '../deka-art'
 import './clock-card.css'
 
 export interface ClockCardProps {
@@ -22,16 +19,16 @@ export interface ClockCardProps {
   pose: DekaPose
   onStart: () => void          // only TEPAT_WAKTU / TERLAMBAT
   onReceipt: (id: string) => void // only SUDAH_ABSEN
+  mascot?: boolean             // false: Deka stands in the dashboard banner (09), so the header keeps no room for it
 }
 
-const dekaArt: Record<DekaPose, string> = { wave: dekaWave, working: dekaWorking, rest: dekaRest, success: dekaSuccess }
 const actionIcons = { camera: Camera, receipt: FileCheck2, lock: Lock, retry: RefreshCw } as const
 
 // "Absensi hari ini" · mockup 06 white card: small Deka, date with the live WIB time, an outlined
 // pill, the contextual main figure and a proportional rail from opening to closing time (now
 // marker only while open). The state comes from rules.ts on server time; the page re-renders it
 // every second, so the card keeps no timer. Seconds are never announced (no live region).
-export function ClockCard({ value, nowMs, loading, error, onRetry, pose, onStart, onReceipt }: ClockCardProps) {
+export function ClockCard({ value, nowMs, loading, error, onRetry, pose, onStart, onReceipt, mascot = true }: ClockCardProps) {
   const headingId = useId()
   const state = error ? undefined : value
   const status = { loading: !state && !error, error: !!error }
@@ -51,14 +48,14 @@ export function ClockCard({ value, nowMs, loading, error, onRetry, pose, onStart
   }
 
   return <article aria-labelledby={headingId} aria-busy={busy || undefined} data-state={error ? 'error' : state?.state ?? 'loading'}
-    className="clock-card h-full rounded-card bg-surface p-card text-primary shadow-card">
+    data-mascot={mascot ? undefined : 'false'} className="clock-card h-full rounded-card bg-surface p-card text-primary shadow-card">
     <div className="clock-card__top">
       <h2 id={headingId} className="clock-card__title">Absensi hari ini</h2>
       <p className="clock-card__pill" data-tone={pill.tone}>
         <span className="clock-card__pulse" data-live={pill.pulse || undefined} aria-hidden="true" />
         <span>{pill.text}</span>
       </p>
-      <img className="clock-card__deka" data-pose={pose} src={dekaArt[pose]} alt="" aria-hidden="true" draggable={false} />
+      {mascot && <img className="clock-card__deka" data-pose={pose} src={dekaArt[pose]} alt="" aria-hidden="true" draggable={false} />}
     </div>
     <p className="clock-card__date">
       {dateLine(state, now)}

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 548 190" preserveAspectRatio="xMaxYMax meet">
+  <!-- Dekorasi banner dashboard karyawan, ekstraksi .welcome-hero .cover-art referensi 09.
+       Warna mandiri: #FECACA brand-border, #FEF2F2 brand-tint, #DF3131 brand, #FFFFFF surface, #A52823 brand-dark.
+       Transparansi per elemen dipertahankan. -->
+  <g id="matahari">
+    <circle cx="416" cy="176" r="150" fill="#FECACA" opacity=".38"/>
+    <circle cx="416" cy="176" r="116" fill="#FEF2F2" opacity=".75"/>
+    <circle cx="416" cy="136" r="56" fill="#DF3131" opacity=".2"/>
+    <circle cx="416" cy="136" r="38" fill="#DF3131" opacity=".28"/>
+    <g stroke="#DF3131" stroke-width="7" stroke-linecap="round" opacity=".35" fill="none"><path d="M416 56V36M470 78l14-14M492 132h20M362 78l-14-14M340 132h-20"/></g>
+  </g>
+  <g id="awan" fill="#FFFFFF" opacity=".9">
+    <path d="M266 62a14 14 0 0 1 16-12 24 24 0 0 1 45 2 12 12 0 0 1 15 10Z"/>
+    <path d="M478 40a13 13 0 0 1 14-12 18 18 0 0 1 35 4 10 10 0 0 1 13 8Z"/>
+  </g>
+  <g id="burung" fill="none" stroke="#A52823" stroke-width="5" stroke-linecap="round" opacity=".35">
+    <path d="M226 84q8-10 16 0m22-18q8-10 16 0"/>
+  </g>
+  <g id="bukit">
+    <path d="M150 190q140-64 398-46v46Z" fill="#FECACA" opacity=".66"/>
+    <path d="M230 190q170-40 318-14v14Z" fill="#FFFFFF" opacity=".6"/>
+  </g>
+  <g id="aksen">
+    <path d="m254 38 3-10 3 10 10 3-10 3-3 10-3-10-10-3Zm256 58 2-6 2 6 6 2-6 2-2 6-2-6-6-2Z" fill="#DF3131" opacity=".6"/>
+  </g>
+</svg>

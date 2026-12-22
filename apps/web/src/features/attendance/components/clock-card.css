@@ -34,6 +34,8 @@
 .clock-card__deka { position: absolute; top: -8px; right: 0; width: min(24cqw, 96px); height: auto; aspect-ratio: 1;
   object-fit: contain; pointer-events: none; user-select: none; }
 .clock-card__deka[data-pose='rest'] { transform: scale(1.11); }
+/* 09 dashboard: Deka stands in the banner, so the header keeps no room for it. */
+.clock-card[data-mascot='false'] .clock-card__top { min-height: 0; padding-right: 0; }
 
 /* ── Date and the contextual main figure ───────────────────────────────────────────────── */
 .clock-card__date { margin-top: 12px; color: var(--secondary); font-size: var(--font-small); font-weight: 500; line-height: 1.5; }
