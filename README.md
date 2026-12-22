@@ -10,6 +10,25 @@ Aplikasi absensi WFH untuk **Karyawan** dan **Admin HRD**. Karyawan login, absen
 
 Frontend bisa dijalankan sendiri dengan **mode mock** (tanpa backend dan database) atau terhubung ke backend dengan **mode http**. Keduanya memakai ApiClient yang sama.
 
+## Preview dan demo
+
+Preview mode mock berjalan di GitHub Pages tanpa backend: **https://ezrabimantara.github.io/dexa-wfh-attendance/**. Datanya sintetis dari adapter mock, sesi hanya hidup di memori tab, dan jamnya mengikuti WIB nyata sehingga tombol absen aktif pada Senin sampai Jumat pukul 06.00–17.00 WIB. Build diterbitkan otomatis oleh [pages.yml](.github/workflows/pages.yml) pada setiap push ke `main` yang menyentuh `apps/web`; aktifkan sekali lewat Settings → Pages → Source: GitHub Actions.
+
+| Akun preview | Role | Kata sandi |
+|---|---|---|
+| `nadia.putri@dexa.example` | Karyawan | `DemoKaryawan!2026` |
+| `ratna.wulandari@dexa.example` | Admin HRD | `DemoHRD!2026` |
+
+Kredensial di atas hanya dikenal adapter mock dan selalu ditolak backend HTTP.
+
+**Karyawan**: login, dashboard dengan hitung mundur, absen dengan lokasi dan foto, bukti absensi, riwayat, lalu profil.
+
+![Demo Karyawan](docs/media/demo-karyawan.gif)
+
+**Admin HRD**: monitoring harian dengan KPI dan sparkline, pencarian, detail bukti berfoto, master karyawan, tambah karyawan, lalu detail karyawan.
+
+![Demo Admin HRD](docs/media/demo-hrd.gif)
+
 ## Prasyarat
 
 - Node.js 24 LTS dan npm 10 atau lebih baru. Node 22.13+ juga didukung (lihat `engines` di kedua `package.json`).
@@ -125,7 +144,7 @@ Restart `npm run dev` karena konfigurasi Vite dibaca saat start, lalu buka **htt
 
 Enam belas karyawan seed lainnya tidak punya password (`password_hash` NULL) dan tidak bisa login. Karyawan baru yang dibuat HRD lewat aplikasi otomatis mendapat password awal `SEED_EMPLOYEE_PASSWORD` di luar production, sehingga akun itu langsung bisa dicoba. Di production `password_hash` tetap NULL: tidak ada password universal.
 
-Untuk mode mock, kredensial sintetis ada di [apps/web/src/api/mock/auth.ts](apps/web/src/api/mock/auth.ts) dan [laporan S1](docs/frontend/s1-verification.md); pada dev server cukup pakai tombol login cepat.
+Untuk mode mock, pakai akun preview pada bagian [Preview dan demo](#preview-dan-demo); pada dev server cukup pakai tombol login cepat.
 
 ## Pemeriksaan
 
@@ -162,6 +181,7 @@ Detail ada di [kontrak API](docs/api/contract.md), [ERD](docs/backend/erd.md) da
 | Mock API dan fixture | [docs/frontend/mock-api.md](docs/frontend/mock-api.md) |
 | Spesifikasi desain dan token | [docs/design/design-spec-v2.md](docs/design/design-spec-v2.md) · [tokens.css](apps/web/src/styles/tokens.css) · [assets.md](docs/design/assets.md) |
 | Prototype HTML referensi | [Dexa-Absensi-WFH-04D.html](docs/design/reference/Dexa-Absensi-WFH-04D.html), buka langsung di browser |
+| Workflow preview GitHub Pages | [.github/workflows/pages.yml](.github/workflows/pages.yml) |
 | Rencana slice dan laporan verifikasi | [docs/frontend/slices.md](docs/frontend/slices.md) · `docs/frontend/*-verification.md` · [docs/qa/b7-verification.md](docs/qa/b7-verification.md) |
 
 ## Batas saat ini
