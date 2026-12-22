@@ -1,15 +1,14 @@
-/* Riwayat Absensi (04D #pastView): recap intro with the month switch, four stat cards and the
+/* Riwayat Absensi (04D #pastView, banner from 09): the recap banner, the month switch, four stat cards and the
    "Riwayat harian" log card (tools, table, pagination). Token values where a token exists; 04D
    geometry otherwise. Container queries on the page account for the sidebar state:
    ≤ 56rem compact paddings (04D ≤1250 px), ≤ 51rem tight table (≤900 px), < 47rem two stat
    columns, < 40rem stacked rows (≤680 px) and ≤ 25rem small phones (≤400 px). */
 .employee-history { container-type: inline-size; container-name: history; font-variant-numeric: tabular-nums; }
 
-/* ---- Intro + month switch */
-.history-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
-  margin: 0 0 var(--space-heading); }
-.history-intro__title { font-size: var(--font-page); line-height: var(--leading-page); font-weight: var(--weight-page); letter-spacing: -.04em; }
-.history-intro__text { margin-top: 5px; color: var(--secondary); font-weight: 450; line-height: 1.55; }
+/* ---- 09 .history-hero on the shared HeroBanner (162 px on desktop; 150 px below 760 px like every banner),
+   then the month switch on its own row, right-aligned (09 .history-intro). */
+@media (min-width: 761px) { .hero-banner.history-hero { min-height: 162px; } }
+.history-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px; margin: 0 0 var(--space-heading); }
 
 .month-switch { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 14px; background: var(--surface);
   box-shadow: 0 3px 14px rgb(15 23 42 / 8%); }
@@ -95,7 +94,6 @@
 }
 @container history (max-width: 39.99rem) {
   .history-intro { gap: 14px; }
-  .history-intro__text { font-size: var(--font-small); }
   .month-switch { width: 100%; justify-content: space-between; }
   .history-log__top { gap: 8px; }
   .history-log__title { font-size: 1.125rem; }

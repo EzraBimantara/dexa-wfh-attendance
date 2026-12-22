@@ -52,6 +52,7 @@ type PageHeaderProps = { title: string; subtitle?: string; actions?: ReactNode }
 | Sidebar | Expanded, collapsed atau drawer, active dan hover. Gunakan nav, aria-current dan nama ikon. Kontrol demo opsional. |
 | Topbar | Compact atau wide, menu closed/open. aria-expanded dan aria-controls pada menu. |
 | PageHeader | Heading dengan atau tanpa aksi. Satu h1 per halaman. Aksi boleh wrap. |
+| HeroBanner | Banner referensi 09: tint, ilustrasi dekoratif (aria-hidden, tanpa pointer events), figur statis atau maskot Deka sebagai tombol. Judul h1 (page-heading) atau h2, intro boleh aria-live, aksi opsional. |
 
 ## 6. Forms
 
@@ -256,9 +257,9 @@ EmployeeForm create/edit menjaga nilai ketika gagal. Validasi NIK/email unik, di
 |---|---|
 | Login | LoginForm, Button, Input, Toast, DemoControls khusus dev/mock |
 | Semua route privat | AppShell, Topbar, Sidebar, PageHeader, Drawer, LogoutDialog, Toast |
-| Dashboard Karyawan | DashboardHero (banner 09 dengan Deka dan CTA kedua), DekaGuideDialog, ClockCard tanpa maskot, kartu Tepat waktu dan Total terlambat, ArrivalChart, AttendanceCalendar, Riwayat absensi terbaru, DemoControls |
+| Dashboard Karyawan | DashboardHero (HeroBanner 09 dengan Deka dan CTA kedua), DekaGuideDialog, ClockCard tanpa maskot, kartu Tepat waktu dan Total terlambat, ArrivalChart, AttendanceCalendar, Riwayat absensi terbaru, DemoControls |
 | Alur absensi | AttendanceDialog, CameraCapture, LocationCard, AttendanceSuccess, AttendanceReceipt |
-| Riwayat | HistoryFilters, HistoryTable, Pagination, AttendanceReceipt |
+| Riwayat | HeroBanner (Rekap kehadiran dengan Deka statis), HistoryFilters, HistoryTable, Pagination, AttendanceReceipt |
 | Profil | ProfileBanner, ProfilePhotoDialog, EmployeeInformation, WorkSchedule, RecentAttendance |
 | Monitoring | MonitoringSummary, StatCard, AttendanceTrend, MonitoringFilters, MonitoringTable, MonitoringDetail |
 | Master | EmployeeFilters, EmployeeTable, EmployeeForm, EmployeeDetail, HistoryTable, MonitoringDetail, DeleteEmployeeDialog |

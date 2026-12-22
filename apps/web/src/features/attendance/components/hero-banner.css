@@ -1,0 +1,37 @@
+/* Reference 09 .hero-card: the brand-tint banner shared by the employee dashboard (.welcome-hero) and
+   Riwayat Absensi (.history-hero). Copy on the left; a decorative scene (scenery art and, optionally,
+   a figure) anchored to the right edge behind the copy; an optional mascot button in front of it.
+   Variants override --hero-scene (scene width) and min-height with a two-class selector so the
+   cascade does not depend on stylesheet order. Breakpoints follow 09 (viewport). */
+.hero-banner { --hero-scene: min(62%, 560px); position: relative; isolation: isolate; display: flex; align-items: center;
+  min-height: 172px; margin-bottom: var(--space-cards); padding: 26px 32px; overflow: hidden; border-radius: var(--radius-card);
+  background: var(--brand-tint); }
+.hero-banner__scene { position: absolute; inset: 0 0 0 auto; z-index: -1; width: var(--hero-scene); pointer-events: none; user-select: none; }
+.hero-banner__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: right bottom; }
+.hero-banner__figure { position: absolute; right: 8%; bottom: 5%; width: 30%; height: auto; object-fit: contain; }
+.hero-banner__copy { position: relative; z-index: 1; max-width: 56%; min-width: 0; }
+.hero-banner__title { font-size: clamp(1.5rem, 2.1vw, 1.9rem); font-weight: 750; letter-spacing: -.035em; line-height: 1.25; color: var(--text);
+  overflow-wrap: anywhere; }
+.hero-banner__intro { margin-top: 6px; color: var(--secondary); font-weight: 500; line-height: 1.55; }
+.hero-banner__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 16px; }
+.hero-banner__mascot { position: absolute; z-index: 1; right: min(9%, 116px); bottom: -10px; width: clamp(120px, 13vw, 172px);
+  padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; }
+.hero-banner__mascot > img { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 20px rgb(165 40 35 / 28%));
+  pointer-events: none; user-select: none; }
+.hero-banner__mascot > img[data-pose='rest'] { transform: scale(1.08); transform-origin: bottom center; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-banner__mascot { transition: transform var(--duration-fast) var(--ease-out); }
+  .hero-banner__mascot:hover { transform: translateY(-4px); }
+}
+/* 09 ≤ 760 px: the copy keeps clear of the 96 px mascot or figure; the scene fades in from the left. */
+@media (max-width: 760px) {
+  .hero-banner { --hero-scene: min(80%, 360px); min-height: 150px; padding: 22px 18px; }
+  .hero-banner__copy { max-width: calc(100% - 98px); }
+  .hero-banner__scene { mask-image: linear-gradient(90deg, transparent, black 45%); -webkit-mask-image: linear-gradient(90deg, transparent, black 45%); }
+  .hero-banner__figure { right: 4%; width: 96px; }
+  .hero-banner__mascot { right: 6px; bottom: -6px; width: 96px; }
+}
+/* 09 ≤ 620 px: the scene becomes a 123 px strip along the top of the banner. */
+@media (max-width: 620px) {
+  .hero-banner__scene { top: 0; bottom: auto; height: 123px; }
+}

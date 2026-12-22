@@ -7,6 +7,7 @@ import {
   Download, Eye, Hourglass, ListFilter, MapPin, RefreshCw, Search, Target,
 } from 'lucide-react'
 import { ApiError } from '../../api/errors'
+import historyArt from '../../assets/illustrations/history-hero-art.svg'
 import dekaWorking from '../../assets/mascot/deka-working.webp'
 import { Badge } from '../../components/ui/Badge'
 import type { BadgeIntent } from '../../components/ui/Badge'
@@ -23,6 +24,8 @@ import { formatLocalDate, formatMonth, formatPercent, formatWibTime } from '../.
 import type { AttendanceDay, Month } from '../../types'
 import { useAuth } from '../auth/auth-context'
 import { monthOf, shiftMonth } from '../attendance/clock-sync'
+import { HeroBanner } from '../attendance/components/HeroBanner'
+import { dekaArt } from '../attendance/deka-art'
 import {
   useAttendanceCalendar, useAttendanceHistory, useAttendanceReceipt, useAttendanceState, useSelfEmployee,
 } from '../attendance/queries'
@@ -204,11 +207,9 @@ export function EmployeeHistoryPage() {
     <h1 id="page-heading" tabIndex={-1} className="sr-only">Riwayat Absensi</h1>
 
     <section aria-labelledby="history-recap-title">
+      <HeroBanner className="history-hero" title="Rekap kehadiran" titleAs="h2" titleId="history-recap-title" intro={intro} introLive
+        art={historyArt} figure={dekaArt.success} />
       <div className="history-intro">
-        <div className="min-w-0">
-          <h2 id="history-recap-title" className="history-intro__title">Rekap kehadiran</h2>
-          <p className="history-intro__text" aria-live="polite">{intro}</p>
-        </div>
         <div className="month-switch" role="group" aria-label="Bulan riwayat">
           <button type="button" className="month-switch__step" aria-label="Bulan sebelumnya"
             disabled={!month || !firstMonth || month <= firstMonth} onClick={() => month && changeMonth(shiftMonth(month, -1))}>
