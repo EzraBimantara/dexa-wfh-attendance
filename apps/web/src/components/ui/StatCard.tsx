@@ -35,7 +35,7 @@ export function StatCard({ label, value, unit, note, icon: Icon, variant = 'defa
       <p role="alert" className="text-small text-secondary">{error.message}</p>
       {onRetry && <div className="mt-2"><Button variant="secondary" size="sm" icon={RefreshCw} onClick={onRetry}>Coba lagi</Button></div>}
     </div> : <>
-      <div className="mt-2.5 flex items-center justify-between gap-2">
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
         <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
           <span className="text-stat tabular-nums tracking-tighter">
             {empty ? <><span aria-hidden="true">—</span><span className="sr-only">Belum ada data</span></>

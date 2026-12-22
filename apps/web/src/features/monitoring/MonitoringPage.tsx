@@ -292,7 +292,7 @@ export function MonitoringPage() {
       <StatCard label="Ketepatan Waktu" icon={Target}
         value={data && data.punctualityPct !== null ? formatPercent(data.punctualityPct) : null}
         visual={data && data.punctualityPct !== null
-          ? <Dial percent={data.punctualityPct} className="h-11 w-11 shrink-0 text-brand-dark [@container(max-width:11rem)]:h-7 [@container(max-width:11rem)]:w-7" />
+          ? <Dial percent={data.punctualityPct} className="ml-auto h-11 w-11 shrink-0 text-brand-dark [@container(max-width:11rem)]:h-7 [@container(max-width:11rem)]:w-7" />
           : undefined}
         note={data?.checkedIn ? `${data.onTime} dari ${data.checkedIn} tepat waktu` : 'Tidak ada data absensi'}
         loading={statLoading} error={statError} onRetry={retrySummary} />
