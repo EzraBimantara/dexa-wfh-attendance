@@ -1,86 +1,171 @@
-# Dexa WFH · Frontend 1B
+# Dexa WFH · Absensi Work From Home
 
-Panduan porting untuk AI coding di VS Code. Paket menggabungkan Pesan 1 dan Pesan 2. Semua patch sudah masuk ke file tujuannya. **Tidak perlu menjalankan patch manual.**
+Aplikasi absensi WFH untuk **Karyawan** dan **Admin HRD**. Karyawan login, absen sekali per hari kerja dengan foto dan lokasi, lalu melihat riwayat dan profil. HRD memantau kehadiran (read-only), membuka detail dan foto bukti, serta mengelola master karyawan dengan soft delete.
 
-## Mulai di VS Code
+| Bagian | Teknologi | Lokasi |
+|---|---|---|
+| Frontend | React 19, Vite, TypeScript strict, Tailwind 3.4, React Router, TanStack Query | [apps/web](apps/web) |
+| Backend | NestJS 11 dengan dua proses: `api` (HTTP) dan `monitoring` (Nest TCP), TypeORM migration, MySQL 8.4 | [apps/backend](apps/backend) |
+| Dokumen | Kontrak API, ERD, arsitektur, komponen, laporan verifikasi | [docs](docs) |
 
-1. Ekstrak ZIP dan pilih **File → Open Folder… → Dexa-WFH**. Pastikan README.md dan AGENTS.md berada di root Explorer.
-2. Untuk mencoba aplikasi contoh, buka [Dexa-Absensi-WFH-04D.html](docs/design/reference/Dexa-Absensi-WFH-04D.html) lewat browser. Dari Explorer pilih **Reveal in File Explorer** lalu klik dua kali file HTML. Aset sudah inline.
-3. Pilih akun **Karyawan**, coba absen, buka Riwayat dan Profil, lalu Keluar. Dalam tab yang sama masuk sebagai **Admin HRD** untuk memeriksa Monitoring dan Master Karyawan. Gunakan data contoh. Muat ulang hanya jika ingin memulai ulang demo.
-4. Untuk mulai porting, baca [AGENTS.md](AGENTS.md) lalu [rencana slice](docs/frontend/slices.md). Folder apps/web sudah berisi kontrak dan aset. Pertahankan file ini saat membuat scaffold Vite.
+Frontend bisa dijalankan sendiri dengan **mode mock** (tanpa backend dan database) atau terhubung ke backend dengan **mode http**. Keduanya memakai ApiClient yang sama.
 
-**Status** — Slice 0 menyediakan scaffold React, primitives custom, aturan dan metrik absensi, serta fondasi mock. Slice 1 menambahkan login, session, guard per role, AppShell Karyawan/HRD, logout dan Mode demo (DEV + mock); halaman pemeriksaan S0 pindah ke `/__dev/foundation`. Slice 2 menambahkan dashboard karyawan (ClockCard, kalender, ringkasan bulanan, jam masuk tujuh hari kerja) serta alur absensi dengan lokasi, kamera atau unggah foto, success dan bukti metadata; lab komponen DEV ada di `/__dev/s2-lab`. Riwayat, Profil, Monitoring dan Master masih placeholder (S3–S4). HTML 04D tetap menjadi referensi terpisah.
+## Prasyarat
 
-## Menjalankan React (Windows CMD)
+- Node.js 24 LTS dan npm 10 atau lebih baru. Node 22.13+ juga didukung (lihat `engines` di kedua `package.json`).
+- Git.
+- Untuk backend: MySQL 8.4 yang listen di `127.0.0.1:3307`. MariaDB atau XAMPP tidak didukung, karena migrasi dan seed memeriksa versi server, port dan nama database sebelum menulis.
 
-Gunakan Node **24 LTS** dan npm, dari `apps/web`. Satu package manifest dan lockfile aplikasi berada di folder ini. Verifikasi S0 memakai Node 24.24.0 dan npm 11.21.3. Node 20.18.2 bawaan mesin terlalu lama untuk dependency lint terbaru; runtime portable untuk sesi implementasi ada di `.s0-tools` (diabaikan Git), tanpa perubahan instalasi global.
+Perintah di bawah memakai Windows CMD dari root repo. Di macOS atau Linux ganti `copy` dengan `cp` dan `cd /d` dengan `cd`; script npm-nya sama.
+
+## 1. Jalan cepat: frontend mode mock, tanpa backend
 
 ```cmd
-cd /d C:\Projects\Dexa-WFH\apps\web
-node --version
-npm --version
+cd /d apps\web
 npm ci
-if not exist .env.local copy .env.example .env.local
+copy .env.example .env.local
 npm run dev -- --port 5173 --strictPort
 ```
 
-URL dev: http://127.0.0.1:5173/. Hentikan dengan Ctrl+C dan jalankan perintah dev yang sama untuk restart. Bila memakai runtime portable sesi ini, jalankan dahulu:
+Buka http://127.0.0.1:5173/. Pada dev server mode mock, halaman login menyediakan tombol **Akun Karyawan** dan **Akun HRD** untuk masuk tanpa mengetik kredensial, dan **Mode demo** (sidebar atau bottom sheet) untuk mengubah skenario jam. Data mock tersimpan di localStorage dengan key `dexa.wfh.mock.v1`; hapus key itu untuk mengulang dari awal. Session, foto dan GPS presisi hanya di memori.
 
-```cmd
-set PATH=C:\Projects\Dexa-WFH\.s0-tools\node-v24.24.0-win-x64;%PATH%
+## 2. Setup lengkap: backend dan MySQL
+
+### 2.1 Database dan akun MySQL
+
+Jalankan sebagai root pada MySQL 8.4 di port 3307. Ganti ketiga password.
+
+```sql
+CREATE DATABASE IF NOT EXISTS dexawfhdev CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'dexa_migrate'@'127.0.0.1' IDENTIFIED BY 'ganti-password-migrate';
+CREATE USER 'dexa_api'@'127.0.0.1'     IDENTIFIED BY 'ganti-password-api';
+CREATE USER 'dexa_monitor'@'127.0.0.1' IDENTIFIED BY 'ganti-password-monitor';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, REFERENCES, INDEX, ALTER ON dexawfhdev.* TO 'dexa_migrate'@'127.0.0.1';
 ```
 
-`.env.example` berisi `VITE_API_MODE=mock` dan `VITE_API_BASE_URL=`. `.env.local` tidak masuk Git dan tidak ditimpa saat setup. Mode wajib `mock` atau `http`; HTTP memerlukan base URL absolut HTTP(S), tanpa credential. HTTP tidak pernah fallback ke mock. Konfigurasi Vite dibaca saat startup/build, sehingga perubahan env memerlukan restart/rebuild. Jangan menaruh secret pada variabel `VITE_*`.
+Hak akses runtime untuk `dexa_api` dan `dexa_monitor` diberikan **setelah** migrasi (langkah 2.3), karena tabelnya baru ada saat itu.
 
-Mock menggunakan scenario ON_TIME saat dev dan REAL saat production. Halaman S0 tidak membuka data domain atau menyediakan kontrol demo. Seed tersimpan dengan key `dexa.wfh.mock.v1`, versi dataset 1 dan isolasi per scenario. Session, evidence, credential, serta GPS presisi hanya in-memory/tidak dipersist. Storage gagal menampilkan pemberitahuan dan memakai memory. Detail/foto masih deferred, sehingga belum mengembalikan metadata evidence; perilaku 404 untuk foto yang hilang setelah reload akan diintegrasikan pada S3.
+Tidak punya MySQL 8.4 lokal? Pakai Docker: `docker run -d --name dexa-mysql -p 127.0.0.1:3307:3307 -e MYSQL_ROOT_PASSWORD=ganti -v dexa-mysql:/var/lib/mysql mysql:8.4 --port=3307`. Port harus diatur pada server (`--port=3307`), bukan hanya pada mapping, karena guard memeriksa `@@port`. Koneksi dari host tiba lewat bridge Docker, jadi ganti `'127.0.0.1'` pada semua `CREATE USER` dan `GRANT` menjadi `'%'`.
 
-## Pemeriksaan S0
+### 2.2 Konfigurasi backend
 
 ```cmd
-npm run typecheck
-npm run lint
-npm test
+cd /d apps\backend
+npm ci
+copy .env.example .env
+```
+
+Isi `apps/backend/.env` (diabaikan Git): tiga `DB_*_PASSWORD` sesuai akun di atas, serta `SEED_EMPLOYEE_PASSWORD` dan `SEED_HRD_PASSWORD` yang berbeda, maksimal 128 karakter. Variabel lain boleh dibiarkan kosong: di development `WEB_ORIGIN`, `CSRF_SECRET`, `API_BASE_URL` dan `OFFICE_EMAIL_DOMAIN` punya nilai bawaan yang cocok dengan Vite di `http://127.0.0.1:5173`. Penjelasan tiap variabel ada di [.env.example](apps/backend/.env.example). Nilai dibaca apa adanya, tanpa `process.env` dan tanpa ekspansi variabel.
+
+### 2.3 Migrasi, hak akses runtime dan seed
+
+Semua perintah backend memakai JS hasil build di `dist`, jadi build dulu.
+
+```cmd
 npm run build
-npm run preview -- --port 4173 --strictPort
+npm run migration:show
+npm run migration:run
 ```
 
-Test menggunakan `node:test` dan `node:assert/strict`, dikompilasi strict dengan TypeScript ke `.test-dist` yang diabaikan Git. Browser check menggunakan Edge terpasang dan native WebSocket Node 24, tanpa dependency tambahan. Dengan dev server aktif, jalankan dari terminal CMD kedua:
+Lalu, sebagai root MySQL, berikan hak akses runtime. Akun api tidak punya DDL maupun DELETE; akun monitoring hanya SELECT tanpa `users` dan `sessions`.
+
+```sql
+GRANT SELECT, INSERT ON dexawfhdev.divisions TO 'dexa_api'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON dexawfhdev.users TO 'dexa_api'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON dexawfhdev.sessions TO 'dexa_api'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON dexawfhdev.employees TO 'dexa_api'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON dexawfhdev.employee_active_periods TO 'dexa_api'@'127.0.0.1';
+GRANT SELECT, INSERT ON dexawfhdev.attendances TO 'dexa_api'@'127.0.0.1';
+GRANT SELECT ON dexawfhdev.migrations TO 'dexa_api'@'127.0.0.1';
+GRANT SELECT ON dexawfhdev.divisions TO 'dexa_monitor'@'127.0.0.1';
+GRANT SELECT ON dexawfhdev.employees TO 'dexa_monitor'@'127.0.0.1';
+GRANT SELECT ON dexawfhdev.employee_active_periods TO 'dexa_monitor'@'127.0.0.1';
+GRANT SELECT ON dexawfhdev.attendances TO 'dexa_monitor'@'127.0.0.1';
+```
+
+Kemudian isi data demo:
 
 ```cmd
-npm run test:browser
+npm run seed:dev
 ```
 
-Untuk production preview: `npm run test:browser -- http://127.0.0.1:4173 --production`. Bila Edge berada di lokasi lain, set `EDGE_PATH`. Script membuka Edge headless dengan profil terisolasi, memeriksa 390/1440 px, dan menyimpan screenshot/report JSON ke `.browser-artifacts` (diabaikan Git). Vite tidak memantau direktori cache browser agar tidak terkena file lock Windows.
+Seed membuat enam divisi, 17 karyawan, satu Admin HRD, riwayat absensi 14 tanggal kerja, dan foto bukti sintetis di `apps/backend/storage` (diabaikan Git). Seed aman diulang karena hanya menambah baris yang belum ada. `migration:run` dan `seed:dev` hanya berjalan dengan `NODE_ENV=development` dan hanya ke `127.0.0.1:3307/dexawfhdev`.
 
-Lihat [laporan verifikasi S0](docs/frontend/s0-verification.md) untuk hasil aktual, method deferred, batas pengujian dan keputusan draft. Belum ada backend atau integrasi HTTP nyata.
+### 2.4 Menjalankan backend
 
-## Pemeriksaan S1
+Dua terminal, keduanya di `apps/backend`:
 
-Dengan dev server aktif, jalankan `node scripts\s1-browser-check.mjs` (29 skenario login, guard, logout, drawer dan Mode demo). Untuk preview tambahkan URL dan `--production` atau `--http`. Kredensial sintetis khusus mock, perintah build HTTP dan hasil aktual ada di [laporan verifikasi S1](docs/frontend/s1-verification.md).
+```cmd
+npm run start:monitoring
+```
 
-## Pemeriksaan S2
+```cmd
+npm run start:api
+```
 
-Dengan dev server aktif, jalankan `node scripts\s2-browser-check.mjs` (36 skenario dashboard, dialog, kamera/lokasi, kalender, privasi dan gangguan). Untuk preview tambahkan URL dan `--production` atau `--http`. Screenshot dan ZIP tersimpan di `.browser-artifacts` (diabaikan Git). Hasil aktual, keputusan draft dan hal tertunda ada di [laporan verifikasi S2](docs/frontend/s2-verification.md).
+API listen di `http://127.0.0.1:3000`. `GET /health` menjawab 200 bila api, database dan monitoring siap, atau 503 `degraded` bila salah satunya belum. Halaman monitoring HRD memerlukan proses `monitoring`; bila mati, API menjawab 503 `MONITORING_UNAVAILABLE` tanpa fallback, sedangkan login, master karyawan dan absensi tetap berjalan. Setelah mengubah source backend, jalankan `npm run build` lagi lalu restart prosesnya.
+
+### 2.5 Frontend mode http
+
+Ubah `apps/web/.env.local`:
+
+```
+VITE_API_MODE=http
+VITE_API_BASE_URL=http://127.0.0.1:3000/api
+```
+
+Restart `npm run dev` karena konfigurasi Vite dibaca saat start, lalu buka **http://127.0.0.1:5173/**, bukan `localhost`: cookie sesi SameSite=Lax dan `WEB_ORIGIN` bawaan memakai `127.0.0.1`. Mode http tidak pernah fallback ke mock dan tidak punya tombol login cepat; gunakan akun uji di bawah. Build production: `npm run build` lalu `npm run preview -- --port 4173 --strictPort`.
+
+## Akun uji
+
+| Akun | Role | Password |
+|---|---|---|
+| `nadia.putri@dexa.example` (EMP-001) | EMPLOYEE | nilai `SEED_EMPLOYEE_PASSWORD` di `.env` backend |
+| `ratna.wulandari@dexa.example` | ADMIN_HRD | nilai `SEED_HRD_PASSWORD` di `.env` backend |
+
+Enam belas karyawan seed lainnya tidak punya password (`password_hash` NULL) dan tidak bisa login. Karyawan baru yang dibuat HRD lewat aplikasi otomatis mendapat password awal `SEED_EMPLOYEE_PASSWORD` di luar production, sehingga akun itu langsung bisa dicoba. Di production `password_hash` tetap NULL: tidak ada password universal.
+
+Untuk mode mock, kredensial sintetis ada di [apps/web/src/api/mock/auth.ts](apps/web/src/api/mock/auth.ts) dan [laporan S1](docs/frontend/s1-verification.md); pada dev server cukup pakai tombol login cepat.
+
+## Pemeriksaan
+
+Jalankan dari folder masing-masing.
+
+| Perintah | Backend `apps/backend` | Frontend `apps/web` |
+|---|---|---|
+| `npm run typecheck` | `tsc --noEmit` | `tsc` untuk app dan test |
+| `npm run lint` | ESLint, 0 warning | ESLint, 0 warning |
+| `npm test` | build lalu `node:test` atas `dist/test` | `node:test` atas `tests/**` |
+| `npm run build` | `tsc` ke `dist` | typecheck lalu `vite build` ke `dist` |
+
+Browser check frontend memakai Edge headless tanpa dependency tambahan. Dengan dev server aktif, dari `apps/web` jalankan `npm run test:browser`, `node scripts\s1-browser-check.mjs` dan `node scripts\s2-browser-check.mjs`. Screenshot dan report tersimpan di `apps/web/.browser-artifacts` (diabaikan Git). Hasil aktual per slice ada di `docs/frontend/*-verification.md`, dan uji ujung ke ujung backend dan frontend ada di [docs/qa/b7-verification.md](docs/qa/b7-verification.md).
+
+## Aturan domain singkat
+
+- Jam acuan adalah jam server WIB (`serverNow`), bukan jam perangkat. Hari kerja Senin sampai Jumat.
+- Absen 06.00–08.00 WIB berstatus HADIR; 08.00.01–16.59.59 TERLAMBAT dengan menit telat; di luar itu jendela tertutup. Satu check-in per hari kerja, foto dan lokasi wajib, tidak ada check-out.
+- Karyawan hanya menerima metadata bukti. Foto dan koordinat presisi hanya bisa dibaca HRD.
+- Monitoring HRD read-only. Penghapusan karyawan adalah soft delete; NIK dan email yang sudah dihapus tidak dipakai ulang.
+
+Detail ada di [kontrak API](docs/api/contract.md), [ERD](docs/backend/erd.md) dan [rules.ts](apps/web/src/lib/attendance/rules.ts).
 
 ## Peta berkas
 
 | Kebutuhan | Lokasi |
 |---|---|
-| Instruksi AI | [AGENTS.md](AGENTS.md) |
-| Arsitektur, route, guard dan caching | [architecture.md](docs/frontend/architecture.md) |
-| Spesifikasi, kontras dan utility 3B | [design-spec-v2.md](docs/design/design-spec-v2.md) |
-| Token dan mapping | [tokens.css](apps/web/src/styles/tokens.css) · [tailwind.config.ts](apps/web/tailwind.config.ts) |
-| Props, states, aksesibilitas dan peta halaman | [components.md](docs/frontend/components.md) |
-| Domain dan API | [types/index.ts](apps/web/src/types/index.ts) · [client.ts](apps/web/src/api/client.ts) |
-| Kontrak rules serta agregasi | [rules.ts](apps/web/src/lib/attendance/rules.ts) · [metrics.ts](apps/web/src/lib/attendance/metrics.ts) |
-| Mock, fixture dan RBAC | [mock-api.md](docs/frontend/mock-api.md) · [contract.md](docs/api/contract.md) |
-| Rencana 12 jam dan keputusan terbuka | [slices.md](docs/frontend/slices.md) · [self-check.md](docs/frontend/self-check.md) |
-| Prototype dan aset | [04D](docs/design/reference/Dexa-Absensi-WFH-04D.html) · [assets.md](docs/design/assets.md) |
+| Panduan AI coding dan batas implementasi | [AGENTS.md](AGENTS.md) |
+| Kontrak REST (DRAFT v0), status, ErrorBody | [docs/api/contract.md](docs/api/contract.md) |
+| ERD dan skema referensi | [docs/backend/erd.md](docs/backend/erd.md) · [schema.sql](docs/backend/schema.sql); migrasi yang berlaku ada di [apps/backend/src/database/migrations](apps/backend/src/database/migrations) |
+| Detail backend per slice, grant SQL, batas | [apps/backend/README.md](apps/backend/README.md) |
+| Arsitektur frontend, route, guard, caching | [docs/frontend/architecture.md](docs/frontend/architecture.md) |
+| Komponen, props, aksesibilitas, peta halaman | [docs/frontend/components.md](docs/frontend/components.md) |
+| Mock API dan fixture | [docs/frontend/mock-api.md](docs/frontend/mock-api.md) |
+| Spesifikasi desain dan token | [docs/design/design-spec-v2.md](docs/design/design-spec-v2.md) · [tokens.css](apps/web/src/styles/tokens.css) · [assets.md](docs/design/assets.md) |
+| Prototype HTML referensi | [Dexa-Absensi-WFH-04D.html](docs/design/reference/Dexa-Absensi-WFH-04D.html), buka langsung di browser |
+| Rencana slice dan laporan verifikasi | [docs/frontend/slices.md](docs/frontend/slices.md) · `docs/frontend/*-verification.md` · [docs/qa/b7-verification.md](docs/qa/b7-verification.md) |
 
-## Batas referensi
+## Batas saat ini
 
-HTML 04D dipertahankan persis seperti versi visual yang disetujui. Data demo 128 karyawan dan perilaku script lama hanya untuk referensi. Target React memakai 17 karyawan ditambah satu HRD. Ikuti dokumen terbaru untuk status tanpa catatan, hak akses bukti, perhitungan metrik dan token chart. Kontrak HTTP masih DRAFT v0.
-
-## Prompt awal untuk AI coding
-
-> Baca AGENTS.md, README.md dan seluruh acuan S0 di docs/frontend/slices.md. Periksa file yang sudah ada dan berikan rencana singkat. Kerjakan hanya S0 di apps/web tanpa menimpa kontrak, token, aset atau prototype 04D. Catat keputusan terbuka, jalankan pemeriksaan yang disyaratkan dan laporkan hasil aktual sebelum pindah slice.
+- Belum ada ganti atau reset password, CRUD divisi, rate limiting login, dan pembersihan sesi kedaluwarsa.
+- Backend hanya listen di loopback dan koneksi MySQL belum memakai TLS. Untuk production, `WEB_ORIGIN`, `CSRF_SECRET`, `API_BASE_URL` dan `OFFICE_EMAIL_DOMAIN` wajib diisi; deployment ke hosting belum diuji.
+- Kontrak HTTP masih DRAFT v0. Daftar lengkap ada di bagian "Batas saat ini" pada [apps/backend/README.md](apps/backend/README.md#batas-saat-ini-b5) dan di laporan B7.

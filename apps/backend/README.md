@@ -9,7 +9,7 @@ Dua proses NestJS 11 dengan satu MySQL 8.4, sesuai [ERD](../../docs/backend/erd.
 **Prasyarat**
 - Node 24. Runtime portable ada di `.s0-tools`, tidak perlu instalasi global.
 - MySQL 8.4 di `127.0.0.1:3307` dengan database kosong `dexawfhdev`.
-- Akun `dexa_migrate`, `dexa_api` dan `dexa_monitor` sudah dibuat DBA. MariaDB XAMPP di 3306 tidak dipakai.
+- Database `dexawfhdev` dan akun `dexa_migrate`, `dexa_api` dan `dexa_monitor` dibuat lebih dulu; SQL-nya ada di [README root](../../README.md#21-database-dan-akun-mysql). MariaDB XAMPP di 3306 tidak dipakai.
 
 ```powershell
 cd C:\Projects\Dexa-WFH
