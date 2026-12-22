@@ -32,6 +32,11 @@ export interface ApiConfig {
   readonly apiBaseUrl: string
   /** Domain email kantor karyawan tanpa @ (B0 §8), mis. dexa.example. */
   readonly officeEmailDomain: string
+  /**
+   * Password awal akun karyawan yang dibuat HRD lewat `POST /employees`: hash scrypt-nya disimpan saat create.
+   * Di luar production diisi dari SEED_EMPLOYEE_PASSWORD bila ada. null → `password_hash` NULL (belum bisa login).
+   */
+  readonly employeeInitialPassword: string | null
 }
 export interface MonitoringConfig { readonly nodeEnv: NodeEnv; readonly listen: Endpoint; readonly db: DbConfig }
 export interface MigrationConfig { readonly nodeEnv: NodeEnv; readonly db: DbConfig }
@@ -85,6 +90,11 @@ class EnvReader {
     if (!value) this.problems.push(`${name} wajib diisi`)
     else if (value.length > maxLength) this.problems.push(`${name} maksimal ${maxLength} karakter`)
     return value
+  }
+
+  /** Secret opsional: kosong atau tidak ada → null; selebihnya seperti `secret`. */
+  optionalSecret(name: string, maxLength = 1024): string | null {
+    return this.env[name] ? this.secret(name, maxLength) : null
   }
 
   port(name: string): number {
@@ -189,7 +199,9 @@ function database(reader: EnvReader, user: string, password: string): DbConfig {
 /**
  * Proses api: akun DB api saja, alamat monitoring yang dipanggil, origin web, secret CSRF, base URL publik
  * dan domain email kantor. Di luar production, WEB_ORIGIN, CSRF_SECRET, API_BASE_URL dan OFFICE_EMAIL_DOMAIN
- * boleh kosong (DEV_WEB_ORIGIN, secret acak per proses, http://127.0.0.1:API_PORT/api dan dexa.example).
+ * boleh kosong (DEV_WEB_ORIGIN, secret acak per proses, http://127.0.0.1:API_PORT/api dan dexa.example), dan
+ * SEED_EMPLOYEE_PASSWORD yang sama dengan seed menjadi password awal akun karyawan yang dibuat HRD. Production
+ * tidak membacanya: tidak ada password universal (B0), akun baru lahir dengan `password_hash` NULL.
  */
 export function loadApiConfig(env: Env = readEnvFile()): ApiConfig {
   const reader = new EnvReader(env)
@@ -205,6 +217,8 @@ export function loadApiConfig(env: Env = readEnvFile()): ApiConfig {
     csrfSecret: reader.hmacSecret('CSRF_SECRET', production),
     apiBaseUrl: reader.baseUrl('API_BASE_URL', production ? undefined : `http://127.0.0.1:${port}/api`),
     officeEmailDomain: reader.domain('OFFICE_EMAIL_DOMAIN', production ? undefined : DEV_OFFICE_EMAIL_DOMAIN),
+    // Batas 128 mengikuti form login frontend, sama dengan loadSeedConfig.
+    employeeInitialPassword: production ? null : reader.optionalSecret('SEED_EMPLOYEE_PASSWORD', 128),
   })
 }
 

@@ -1,4 +1,5 @@
 import { ApiException } from '../common/errors'
+import { hashPassword } from '../common/password'
 import { avatarUrl } from './photo'
 
 /** DTO B0 §6, sama dengan apps/web/src/types/employee.ts. */
@@ -156,6 +157,14 @@ export const nothingToUpdate = (): ApiException =>
   new ApiException(422, { code: 'VALIDATION_ERROR', message: 'Tidak ada perubahan yang dikirim.' })
 
 /** Domain email kantor dari konfigurasi (B0 §8); hanya untuk email yang dikirim. */
+/**
+ * password_hash akun karyawan baru: hash scrypt (salt acak per akun) dari password awal konfigurasi, atau null
+ * bila tidak dikonfigurasi sehingga akun belum bisa login (B0). Password itu sendiri tidak pernah disimpan.
+ */
+export function initialPasswordHash(initialPassword: string | null): Promise<string | null> {
+  return initialPassword === null ? Promise.resolve(null) : hashPassword(initialPassword)
+}
+
 export function assertOfficeEmail(email: string | undefined, domain: string): void {
   if (email === undefined || email.endsWith(`@${domain}`)) return
   const message = `Gunakan email kantor berakhiran @${domain}.`

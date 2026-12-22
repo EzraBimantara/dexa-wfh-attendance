@@ -8,8 +8,8 @@ import { unauthenticated } from '../common/errors'
 import { addDays, wibDate } from '../common/wib'
 import { API_CONFIG, STORAGE_ROOT, type ApiConfig } from '../config'
 import {
-  assertOfficeEmail, avatarNotFound, duplicateFields, employeeConflict, employeeDto, employeeNotFound, employeePage, invalidDivision,
-  isId, parseListQuery, type Division, type Employee, type EmployeeRow, type EmployeeValues, type NewEmployee, type Page,
+  assertOfficeEmail, avatarNotFound, duplicateFields, employeeConflict, employeeDto, employeeNotFound, employeePage, initialPasswordHash,
+  invalidDivision, isId, parseListQuery, type Division, type Employee, type EmployeeRow, type EmployeeValues, type NewEmployee, type Page,
 } from './employee-rules'
 import { avatarUrl, isAvatarKey, newAvatarKey, type AcceptedPhoto } from './photo'
 
@@ -114,7 +114,7 @@ async function removeAvatar(key: string): Promise<void> {
 export class EmployeesService {
   constructor(
     private readonly dataSource: DataSource,
-    @Inject(API_CONFIG) private readonly config: Pick<ApiConfig, 'apiBaseUrl' | 'officeEmailDomain'>,
+    @Inject(API_CONFIG) private readonly config: Pick<ApiConfig, 'apiBaseUrl' | 'officeEmailDomain' | 'employeeInitialPassword'>,
   ) {}
 
   async divisions(): Promise<Division[]> {
@@ -161,9 +161,13 @@ export class EmployeesService {
     return employee
   }
 
-  /** ERD Create: users (EMPLOYEE, password_hash NULL) + employees (eligible_from hari ini) + interval bila aktif. */
-  create(values: NewEmployee, photo: AcceptedPhoto | null): Promise<Employee> {
+  /**
+   * ERD Create: users (EMPLOYEE, password_hash dari password awal konfigurasi atau NULL) + employees (eligible_from
+   * hari ini) + interval bila aktif. Hash scrypt dihitung sebelum transaksi dibuka agar kunci baris tidak menunggu.
+   */
+  async create(values: NewEmployee, photo: AcceptedPhoto | null): Promise<Employee> {
     assertOfficeEmail(values.email, this.config.officeEmailDomain)
+    const passwordHash = await initialPasswordHash(this.config.employeeInitialPassword)
     const now = new Date()
     const today = wibDate(now)
     return this.commit(async (manager, written) => {
@@ -171,7 +175,7 @@ export class EmployeesService {
       await assertUnique(manager, values)
       const avatarKey = photo ? await storeAvatar(photo, written) : null
       const user = await manager.query(`INSERT INTO users (role, email, name, password_hash, is_active, created_at, updated_at)
-        VALUES ('EMPLOYEE', ?, ?, NULL, ?, ?, ?)`, [values.email, values.name, values.active, now, now]) as InsertResult
+        VALUES ('EMPLOYEE', ?, ?, ?, ?, ?, ?)`, [values.email, values.name, passwordHash, values.active, now, now]) as InsertResult
       const employee = await manager.query(`INSERT INTO employees (user_id, nik, division_id, city, eligible_from,
         avatar_storage_key, avatar_mime, avatar_size_bytes, deleted_at, created_at, updated_at)
         VALUES (?, ?, ?, NULL, ?, ?, ?, ?, NULL, ?, ?)`,

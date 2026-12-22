@@ -3,10 +3,11 @@ import { test } from 'node:test'
 import { crc32, deflateSync } from 'node:zlib'
 import sharp from 'sharp'
 import { ApiException } from '../src/common/errors'
+import { verifyPassword } from '../src/common/password'
 import { syntheticEvidencePng } from '../src/database/seed-data'
 import {
-  assertOfficeEmail, duplicateFields, employeeConflict, employeeDto, employeePage, isId, parseEmployeeChanges, parseListQuery,
-  parseNewEmployee, type Employee, type EmployeeRow,
+  assertOfficeEmail, duplicateFields, employeeConflict, employeeDto, employeePage, initialPasswordHash, isId, parseEmployeeChanges,
+  parseListQuery, parseNewEmployee, type Employee, type EmployeeRow,
 } from '../src/employees/employee-rules'
 import { PHOTO_MAX_PIXELS, PROFILE_PHOTO_MAX_BYTES, acceptPhoto, avatarUrl, inspectPhoto, isAvatarKey, newAvatarKey } from '../src/employees/photo'
 
@@ -89,6 +90,16 @@ test('domain email kantor dari konfigurasi; konflik dan duplicate key dipetakan 
   assert.equal(duplicateFields(duplicate('employees.uq_employees_avatar')), null)
   assert.equal(duplicateFields({ code: 'ER_CHECK_CONSTRAINT_VIOLATED', sqlMessage: "Check constraint 'ck' is violated." }), null)
   assert.equal(duplicateFields(new Error('koneksi putus')), null)
+})
+
+test('password awal karyawan baru: null tanpa konfigurasi; dengan konfigurasi hash scrypt yang cocok, salt berbeda tiap akun', async () => {
+  assert.equal(await initialPasswordHash(null), null)
+  const [first, second] = await Promise.all([initialPasswordHash('kata-sandi-awal'), initialPasswordHash('kata-sandi-awal')])
+  assert.ok(first && second && first !== second && first.startsWith('$scrypt$'))
+  assert.ok(!first.includes('kata-sandi-awal'))
+  assert.equal(await verifyPassword('kata-sandi-awal', first), true)
+  assert.equal(await verifyPassword('kata-sandi-awal', second), true)
+  assert.equal(await verifyPassword('kata-sandi-lain', first), false)
 })
 
 test('query list: default B0, nilai string Express, array/rentang/pasangan sort tidak valid → 422', () => {

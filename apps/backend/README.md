@@ -91,7 +91,7 @@ Seed ulang hanya menambah baris yang belum ada. Tanggal acuan diambil dari seed 
 | `nadia.putri@dexa.example` (EMP-001) | EMPLOYEE | nilai `SEED_EMPLOYEE_PASSWORD` |
 | `ratna.wulandari@dexa.example` | ADMIN_HRD | nilai `SEED_HRD_PASSWORD` |
 
-Hash disimpan dengan format scrypt `node:crypto` (PHC). Enam belas karyawan lain belum memiliki akses awal (`password_hash` NULL), sesuai B0.
+Hash disimpan dengan format scrypt `node:crypto` (PHC). Enam belas karyawan lain dari seed belum memiliki akses awal (`password_hash` NULL), sesuai B0. Karyawan yang dibuat HRD lewat API di luar production mendapat password awal `SEED_EMPLOYEE_PASSWORD` (lihat Master karyawan).
 
 ## Auth, sesi dan CSRF (B2)
 
@@ -133,7 +133,7 @@ Route API memakai prefix `/api`, misalnya base URL `http://127.0.0.1:3000/api`. 
 
 - Semua route memakai guard B2. Origin, sesi, `X-CSRF-Token` dan role diperiksa sebelum body multipart dibaca. Status dan ErrorBody mengikuti B0 §8 dan §10. Konflik NIK/email menjadi 409 `EMPLOYEE_CONFLICT`; error DB lain tetap 500.
 - Create, update, deaktivasi, reaktivasi dan soft delete masing-masing satu transaksi atas `users`, `employees`, `employee_active_periods` dan pencabutan `sessions`, mengikuti aturan ERD. Soft delete memakai UPDATE; absensi, foto bukti dan avatar tetap.
-- Akun baru selalu EMPLOYEE dengan `password_hash` NULL, sehingga belum bisa login sampai password disiapkan operator. B3 tidak menyediakan endpoint password.
+- Akun baru selalu EMPLOYEE. Di luar production, bila `SEED_EMPLOYEE_PASSWORD` diisi, `password_hash`-nya adalah hash scrypt password itu (salt acak per akun, dihitung sebelum transaksi) sehingga karyawan langsung bisa login dengan password yang sama dengan Nadia. Bila kosong, atau di production, `password_hash` NULL sehingga belum bisa login sampai password disiapkan operator. Tidak ada endpoint password.
 - Foto profil JPEG/PNG maksimal 2 MiB, dibatasi saat upload. Isi diperiksa dari byte dengan helper `inspectPhoto` di `src/employees/photo.ts`, yang juga dipakai foto bukti B4:
   - Magic byte dan dimensi.
   - Container: PNG utuh sampai IEND dengan CRC benar; JPEG dengan frame, scan dan EOI.

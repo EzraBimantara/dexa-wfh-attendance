@@ -22,7 +22,9 @@ function secretsIn(config: unknown): string[] {
 }
 
 test('setiap proses hanya menerima kredensial identitasnya sendiri', () => {
-  assert.deepEqual(secretsIn(loadApiConfig(ENV)), ['secret-api', 'secret-csrf'])
+  // Di luar production api juga menerima SEED_EMPLOYEE_PASSWORD sebagai password awal karyawan baru.
+  assert.deepEqual(secretsIn(loadApiConfig(ENV)), ['secret-api', 'secret-csrf', 'secret-employee'])
+  assert.deepEqual(secretsIn(loadApiConfig({ ...ENV, NODE_ENV: 'production' })), ['secret-api', 'secret-csrf'])
   assert.deepEqual(secretsIn(loadMonitoringConfig(ENV)), ['secret-monitor'])
   assert.deepEqual(secretsIn(loadMigrationConfig(ENV)), ['secret-migrate'])
   assert.deepEqual(secretsIn(loadSeedConfig(ENV)), ['secret-api', 'secret-employee', 'secret-hrd'])
@@ -46,6 +48,16 @@ test('migration dan seed hanya untuk development; password seed wajib berbeda da
   assert.throws(() => loadSeedConfig({ ...ENV, NODE_ENV: 'test' }), /NODE_ENV=development/)
   assert.throws(() => loadSeedConfig({ ...ENV, SEED_HRD_PASSWORD: ENV.SEED_EMPLOYEE_PASSWORD }), /harus berbeda/)
   assert.throws(() => loadSeedConfig({ ...ENV, SEED_HRD_PASSWORD: 'x'.repeat(129) }), /maksimal 128/)
+})
+
+test('password awal karyawan baru: SEED_EMPLOYEE_PASSWORD di luar production, kosong → null, production selalu null', () => {
+  assert.equal(loadApiConfig(ENV).employeeInitialPassword, 'secret-employee')
+  const base = Object.fromEntries(Object.entries(ENV).filter(([name]) => name !== 'SEED_EMPLOYEE_PASSWORD'))
+  assert.equal(loadApiConfig(base).employeeInitialPassword, null)
+  assert.equal(loadApiConfig({ ...base, SEED_EMPLOYEE_PASSWORD: '' }).employeeInitialPassword, null)
+  assert.equal(loadApiConfig({ ...ENV, SEED_EMPLOYEE_PASSWORD: 'x'.repeat(128) }).employeeInitialPassword, 'x'.repeat(128))
+  assert.throws(() => loadApiConfig({ ...ENV, SEED_EMPLOYEE_PASSWORD: 'x'.repeat(129) }), /SEED_EMPLOYEE_PASSWORD maksimal 128 karakter/)
+  assert.equal(loadApiConfig({ ...ENV, NODE_ENV: 'production' }).employeeInitialPassword, null)
 })
 
 test('WEB_ORIGIN dan CSRF_SECRET wajib di production; development memakai origin Vite 127.0.0.1 dan secret acak', () => {

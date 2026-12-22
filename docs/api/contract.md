@@ -104,10 +104,13 @@ Tidak ada konflik yang memblokir. Asumsi terbuka dicatat di §13.
 - Untuk email tidak dikenal atau hash NULL, verifikasi dummy tetap dijalankan agar waktu respons setara.
 
 **Akses awal karyawan baru**
-- `POST /employees` membuat akun dengan `password_hash = NULL`, sehingga akun belum bisa login.
+- Di production, `POST /employees` membuat akun dengan `password_hash = NULL`, sehingga akun belum bisa login.
+- Di luar production, bila `SEED_EMPLOYEE_PASSWORD` diisi di `.env` backend, `POST /employees` menyimpan hash scrypt
+  password itu sebagai password awal akun baru (sama dengan akun uji seed), sehingga karyawan langsung bisa login.
+  Bila kosong, perilakunya sama dengan production.
 - Perintah operator backend menerbitkan password acak sekali tampil dan menyimpan hash-nya saja.
 - Akun seed dev dibuat dengan cara yang sama.
-- Tidak ada field password di form HRD dan tidak ada password universal.
+- Tidak ada field password di form HRD. Password universal hanya ada di lingkungan development.
 
 ## 4. Konvensi transport
 
@@ -515,7 +518,7 @@ Server menerima request pada 08.12.05 WIB, sehingga statusnya `TERLAMBAT` 12 men
 - PDF Dexa tidak tersedia di repo. Ringkasan prompt B0 dipakai sebagai acuan.
 - Hari kerja Senin–Jumat, tanpa kalender libur nasional, sama dengan `rules.ts`.
 - Menit telat dibulatkan ke bawah, minimal 1 bila positif. Sebelumnya hal ini ditandai "konfirmasi" di `mock-api.md`; kini ditetapkan sesuai `rules.ts`.
-- Akses awal diterbitkan lewat perintah operator. UI ganti dan reset password di luar lingkup.
+- Akses awal di production diterbitkan lewat perintah operator; di development memakai `SEED_EMPLOYEE_PASSWORD`. UI ganti dan reset password di luar lingkup.
 - NIK dan email karyawan yang sudah dihapus tidak dapat dipakai ulang, dan tidak ada fitur restore.
 - Penggunaan shared DB dan coupling skema dibahas di [erd.md](../backend/erd.md).
 

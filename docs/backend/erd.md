@@ -102,7 +102,7 @@ erDiagram
 
 | Operasi | Langkah dalam satu transaksi |
 |---|---|
-| Create | INSERT ke `users` dengan role EMPLOYEE dan `password_hash` NULL.<br>INSERT ke `employees` dengan `eligible_from` = tanggal WIB hari ini.<br>Jika akun aktif, INSERT interval `[hari ini, NULL)`.<br>Duplicate key → rollback → 409. |
+| Create | INSERT ke `users` dengan role EMPLOYEE dan `password_hash` = hash scrypt password awal konfigurasi (`SEED_EMPLOYEE_PASSWORD` di luar production) atau NULL.<br>INSERT ke `employees` dengan `eligible_from` = tanggal WIB hari ini.<br>Jika akun aktif, INSERT interval `[hari ini, NULL)`.<br>Duplicate key → rollback → 409. |
 | Update | `SELECT … FOR UPDATE` pada `employees` dan `users`.<br>Ubah kolom yang dikirim.<br>Naikkan `employees.updated_at`. |
 | Deaktivasi | `users.is_active` = 0.<br>Tutup interval terbuka dengan `active_to` = hari ini, atau besok bila hari ini sudah ada attendance agar record tetap eligible.<br>Isi `revoked_at` pada semua session milik user tersebut. |
 | Reaktivasi | Bila interval terakhir `active_to >= hari ini`, buka kembali interval itu.<br>Jika tidak, INSERT interval baru mulai hari ini.<br>Session lama tidak dihidupkan kembali. |
