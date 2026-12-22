@@ -14,3 +14,4 @@ Thumbs.db
 .s0-tools/
 .browser-artifacts/
 .eslintcache
+.claude/
