@@ -44,7 +44,7 @@
   --error: var(--danger);
   --hadir-bg: #DCFCE7;
   --hadir-fg: #166534;
-  --hadir-dot: #334155;
+  --hadir-dot: #EFA6A6;
   --terlambat-bg: #FEF2F2;
   --terlambat-fg: #A52823;
   --terlambat-dot: #DF3131;
@@ -59,7 +59,7 @@
   --alpha-dot: var(--absent-dot);
   --aktif-bg: var(--hadir-bg);
   --aktif-fg: var(--hadir-fg);
-  --aktif-dot: var(--hadir-dot);
+  --aktif-dot: var(--slate-700);
   --nonaktif-bg: var(--belum-bg);
   --nonaktif-fg: var(--belum-fg);
   --nonaktif-dot: var(--belum-dot);
@@ -88,11 +88,14 @@
   --tanpa-catatan-bg: var(--surface-hover);
   --tanpa-catatan-fg: var(--secondary);
   --tanpa-catatan-dot: var(--muted);
-  --chart-present: var(--slate-700);
+  /* 10: the Hadir / Tepat waktu series is a soft red on every chart; status marks (badges) stay slate. */
+  --chart-present: #EFA6A6;
   --chart-late: var(--brand);
-  --chart-arrival-normal: var(--slate-700);
+  --chart-checked-in: #E08484;
+  --dial-track: #DEF0F4;
+  --chart-arrival-normal: #EFA6A6;
   --chart-arrival-late: var(--brand);
-  --chart-arrival-today: var(--slate-700);
+  --chart-arrival-today: #EFA6A6;
   --chart-stripe: rgb(255 255 255 / 68%);
   --chart-reference: var(--secondary);
   --cuti-bg: var(--izin-bg);

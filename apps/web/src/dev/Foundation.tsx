@@ -59,8 +59,8 @@ export default function Foundation() {
           <Badge intent="belum" label="Belum Absen" dot /><Badge intent="tanpa-catatan" label="Tidak ada catatan" dot />
         </div>
         <ul className="space-y-3 text-small">
-          <li className="flex items-center gap-3"><span className="h-5 w-12 rounded-sm bg-chart-present" aria-hidden="true" />Hadir · hijau</li>
-          <li className="flex items-center gap-3"><span className="h-5 w-12 rounded-sm bg-chart-late" aria-hidden="true" />Terlambat · sienna</li>
+          <li className="flex items-center gap-3"><span className="h-5 w-12 rounded-sm bg-chart-present" aria-hidden="true" />Hadir · merah lembut</li>
+          <li className="flex items-center gap-3"><span className="h-5 w-12 rounded-sm bg-chart-late" aria-hidden="true" />Terlambat · crimson</li>
           <li className="flex items-center gap-3"><span className="h-5 w-12 rounded-sm bg-chart-today bg-today-stripes" aria-hidden="true" />Hari ini · arsiran</li>
         </ul>
       </section>

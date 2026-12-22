@@ -16,10 +16,12 @@ import type { BadgeIntent } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { DataTable } from '../../components/ui/DataTable'
 import { DatePicker } from '../../components/ui/DatePicker'
+import { Dial } from '../../components/ui/Dial'
 import { Dropdown } from '../../components/ui/Dropdown'
 import type { DataTableColumn } from '../../components/ui/DataTable'
 import { Overlay } from '../../components/ui/Overlay'
 import { Pagination } from '../../components/ui/Pagination'
+import { Sparkline } from '../../components/ui/Sparkline'
 import { StatCard } from '../../components/ui/StatCard'
 import { attendanceRules } from '../../lib/attendance/rules'
 import { formatLocalDate, formatPercent, formatWibTime } from '../../lib/date-time/format'
@@ -77,6 +79,18 @@ export function MonitoringPage() {
   const summary = useMonitoringSummary(scope)
   const data = summary.data
   useMonitoringBoundaryRefresh(data?.asOf)
+
+  // Reference 10: each count card carries its own series over the summary's trend points (up to
+  // seven working days, oldest first) and Ketepatan Waktu shows its share as a ring. Nothing is
+  // drawn for fewer than two days; the numbers come from the same points as Tren kehadiran.
+  const series = useMemo(() => {
+    const trend = data?.trend ?? []
+    return { checkedIn: trend.map(point => point.onTime + point.late), onTime: trend.map(point => point.onTime), late: trend.map(point => point.late) }
+  }, [data?.trend])
+  const spark = (values: readonly number[], color: string) => (values.length > 1
+    ? <Sparkline values={values} label={`Tren ${values.length} hari kerja: ${values.join(', ')}`}
+      className={`h-[39px] w-[40%] shrink-0 ${color} [@container(max-width:9rem)]:h-8`} />
+    : undefined)
 
   // Date picker range from the server: first data date up to the server's WIB today. Kept while
   // another scope loads so the controls stay usable.
@@ -266,17 +280,20 @@ export function MonitoringPage() {
     </div>}
 
     <div className="monitoring-stats" role="group" aria-label="Ringkasan absensi" aria-busy={summary.isFetching || undefined}>
-      <StatCard label="Sudah Absen" icon={Users} value={data?.checkedIn ?? null}
+      <StatCard label="Sudah Absen" icon={Users} value={data?.checkedIn ?? null} visual={spark(series.checkedIn, 'text-chart-checked-in')}
         note={empty || !data ? 'Tidak ada data absensi' : `Dari ${data.eligible} karyawan`}
         loading={statLoading} error={statError} onRetry={retrySummary} />
-      <StatCard label="Hadir" icon={UserCheck} value={data?.onTime ?? null}
+      <StatCard label="Hadir" icon={UserCheck} value={data?.onTime ?? null} visual={spark(series.onTime, 'text-chart-present')}
         note={empty ? 'Tidak ada data absensi' : `Hingga ${cutoff} WIB`} loading={statLoading} error={statError} onRetry={retrySummary} />
-      <StatCard label="Terlambat" icon={Clock3} value={data?.late ?? null}
+      <StatCard label="Terlambat" icon={Clock3} value={data?.late ?? null} visual={spark(series.late, 'text-chart-late')}
         note={empty ? 'Tidak ada data absensi' : `Setelah ${cutoff} WIB`} loading={statLoading} error={statError} onRetry={retrySummary} />
       <StatCard label="Belum Absen" icon={Hourglass} value={data?.pending ?? null} note={pendingNote}
         loading={statLoading} error={statError} onRetry={retrySummary} />
       <StatCard label="Ketepatan Waktu" icon={Target}
         value={data && data.punctualityPct !== null ? formatPercent(data.punctualityPct) : null}
+        visual={data && data.punctualityPct !== null
+          ? <Dial percent={data.punctualityPct} className="h-11 w-11 shrink-0 text-brand-dark [@container(max-width:11rem)]:h-7 [@container(max-width:11rem)]:w-7" />
+          : undefined}
         note={data?.checkedIn ? `${data.onTime} dari ${data.checkedIn} tepat waktu` : 'Tidak ada data absensi'}
         loading={statLoading} error={statError} onRetry={retrySummary} />
     </div>

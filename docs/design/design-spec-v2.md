@@ -36,7 +36,7 @@ Sumber [tokens.css](../../apps/web/src/styles/tokens.css) dan [ekstensi Tailwind
 | #475569 / #F1F5F9 | 6.92:1 |
 | #A52823 / #FEF2F2 | 6.56:1 |
 
-Nilai dihitung dari warna penuh tanpa opacity. Jangan menurunkan opacity teks tombol primary. Dot dan bar selalu dilengkapi informasi teks. Divisi IT violet, HR indigo, QA violet muda, R&D indigo muda. Finance sky, Operations teal. Gunakan fallback other bila divisi tidak dikenal.
+Nilai dihitung dari warna penuh tanpa opacity. Jangan menurunkan opacity teks tombol primary. Dot dan bar selalu dilengkapi informasi teks. Referensi 10: seri Hadir/Tepat waktu pada grafik memakai #EFA6A6 (--chart-present, --chart-arrival-normal, --chart-arrival-today, --hadir-dot) dan Sudah Absen #E08484 (--chart-checked-in); cincin Ketepatan Waktu memakai progres #A52823 di atas track #DEF0F4 (--dial-track); tanda status pada badge tetap #334155. Divisi IT violet, HR indigo, QA violet muda, R&D indigo muda. Finance sky, Operations teal. Gunakan fallback other bila divisi tidak dikenal.
 
 ## 3B. Tabel penggunaan utility
 
@@ -55,6 +55,7 @@ Nilai dihitung dari warna penuh tanpa opacity. Jangan menurunkan opacity teks to
 | Belum Absen | bg-belum text-belum-fg |
 | Tidak ada catatan | bg-tanpa-catatan text-tanpa-catatan-fg |
 | Tren HRD | bg-chart-present, bg-chart-late |
+| Sparkline kartu monitoring (Sudah Absen, Hadir, Terlambat) | text-chart-checked-in, text-chart-present, text-chart-late |
 | Jam masuk biasa, terlambat | bg-chart-normal, bg-chart-arrival-late |
 | Jam masuk hari ini dengan record | bg-chart-today bg-today-stripes |
 | Divisi | bg-div-it text-div-it-fg, bg-div-hr text-div-hr-fg, bg-div-qa text-div-qa-fg, bg-div-rnd text-div-rnd-fg |

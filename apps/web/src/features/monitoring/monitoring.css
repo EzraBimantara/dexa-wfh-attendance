@@ -46,7 +46,7 @@
 .monitoring-control input::placeholder { color: var(--muted); }
 .monitoring-control--division { width: 224px; }
 
-/* ---- Five stat cards; only Ketepatan Waktu is crimson (StatCard). */
+/* ---- Five stat cards (10: sparklines beside the counts, a dial beside Ketepatan Waktu; StatCard visual). */
 .monitoring-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-cards); margin-bottom: var(--space-cards); }
 .monitoring-stats > * { min-width: 0; }
 

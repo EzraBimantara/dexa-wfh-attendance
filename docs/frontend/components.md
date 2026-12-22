@@ -78,7 +78,7 @@ type SelectProps<T extends string> = Field<T | ''> & { options: readonly Option<
 
 ~~~ts
 type AvatarProps = { name: string; src?: string | null; size?: 'sm'|'md'|'lg'; decorative?: boolean }
-type StatCardProps = Loadable & { label: string; value: string | number | null; note?: string; icon: LucideIcon; variant?: 'default'|'punctuality' }
+type StatCardProps = Loadable & { label: string; value: string | number | null; note?: string; icon: LucideIcon; variant?: 'default'|'punctuality'; visual?: ReactNode }
 type Column<T, K extends string> = { id: string; label: string; sortKey?: K; cell: (row: T) => ReactNode }
 type DataTableProps<T, K extends string> = Loadable & {
   caption: string; columns: readonly Column<T,K>[]; rows: readonly T[]
@@ -87,7 +87,7 @@ type DataTableProps<T, K extends string> = Loadable & {
 }
 ~~~
 
-Avatar read-only memakai fallback inisial jika src kosong atau gagal. Alt kosong bila nama berdampingan. StatCard read-only menampilkan em dash saat null, tanpa sparkline. Hanya Ketepatan Waktu boleh variant punctuality. DataTable mengikuti matrix tabel dengan caption, th scope, aria-sort pada kolom aktif dan tombol eksplisit untuk detail.
+Avatar read-only memakai fallback inisial jika src kosong atau gagal. Alt kosong bila nama berdampingan. StatCard read-only menampilkan em dash saat null. Slot visual (referensi 10) menaruh Sparkline tren 7 hari kerja atau Dial persentase di kanan angka saat data ada; loading dan error tidak menampilkannya. Hanya Ketepatan Waktu boleh variant punctuality. DataTable mengikuti matrix tabel dengan caption, th scope, aria-sort pada kolom aktif dan tombol eksplisit untuk detail.
 
 ### 7.2 Pagination
 
@@ -261,7 +261,7 @@ EmployeeForm create/edit menjaga nilai ketika gagal. Validasi NIK/email unik, di
 | Alur absensi | AttendanceDialog, CameraCapture, LocationCard, AttendanceSuccess, AttendanceReceipt |
 | Riwayat | HeroBanner (Rekap kehadiran dengan Deka statis), HistoryFilters, HistoryTable, Pagination, AttendanceReceipt |
 | Profil | ProfileBanner, ProfilePhotoDialog, EmployeeInformation, WorkSchedule, RecentAttendance |
-| Monitoring | MonitoringSummary, StatCard, AttendanceTrend, MonitoringFilters, MonitoringTable, MonitoringDetail |
+| Monitoring | MonitoringSummary, StatCard dengan Sparkline dan Dial, AttendanceTrend, MonitoringFilters, MonitoringTable, MonitoringDetail |
 | Master | EmployeeFilters, EmployeeTable, EmployeeForm, EmployeeDetail, HistoryTable, MonitoringDetail, DeleteEmployeeDialog |
 | Shared | Badge, Avatar, Button, Input, Select, DataTable, Pagination, Modal, Drawer, Popover, Tooltip, Skeleton, EmptyState |
 | 403 dan 404 | EmptyState, Button |
@@ -326,7 +326,7 @@ Semua tabel memakai DataTable, controlled filter, aria-sort dan pagination. Semu
 
 | Komponen | Variant, states dan aksesibilitas |
 |---|---|
-| AttendanceTrend | Grouped bars, 7 hari kerja. Default, hover/focus tooltip, empty, loading, error. Hadir hijau dan Terlambat sienna. Sediakan angka dan label seri. |
+| AttendanceTrend | Grouped bars, 7 hari kerja. Default, hover/focus tooltip, empty, loading, error. Hadir merah lembut (--chart-present #EFA6A6, referensi 10) dan Terlambat crimson (--chart-late). Sediakan angka dan label seri. |
 | MonitoringTable | Desktop dan stacked. Default, loading, refreshing, empty, error. Aksi detail hanya pada RECORDED. Read-only. |
 | MonitoringFilters | Tanggal dan divisi global, pencarian/status/sort di tabel. Default, dirty, disabled, loading, invalid. Label eksplisit. |
 | EmployeeTable | Desktop dan stacked. Default, loading, empty, error, deleted. Label aksi menyertakan nama. |

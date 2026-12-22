@@ -113,6 +113,7 @@ export default {
         "chart": {
           "present": "var(--chart-present)",
           "late": "var(--chart-late)",
+          "checked-in": "var(--chart-checked-in)",
           "normal": "var(--chart-arrival-normal)",
           "today": "var(--chart-arrival-today)",
           "stripe": "var(--chart-stripe)",

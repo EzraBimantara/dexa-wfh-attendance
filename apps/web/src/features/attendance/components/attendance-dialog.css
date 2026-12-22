@@ -42,7 +42,7 @@
 /* Status text with a 6 px dot; the text carries the meaning, the dot only repeats it. */
 .evidence-status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-caption); line-height: 1.4; color: var(--secondary); }
 .evidence-status::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--input); }
-.evidence-status[data-tone='ready']::before { background: var(--hadir-dot); }
+.evidence-status[data-tone='ready']::before { background: var(--aktif-dot); }
 .evidence-status[data-tone='busy']::before { background: var(--link); }
 
 /* Map illustration (decorative) */
