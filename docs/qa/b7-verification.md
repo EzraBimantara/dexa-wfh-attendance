@@ -45,10 +45,10 @@ tidak pernah keluar dari halaman.
 ## 3. Jam
 
 - **Jam nyata** saat uji: Selasa 22-12-2026 dini hari WIB → jendela absensi tertutup. Dipakai apa adanya untuk keadaan
-  tertutup (§7, B7-06b) dan untuk validitas sesi (AuthGuard selalu memakai jam nyata).
+  tertutup (§5, B7-06b) dan untuk validitas sesi (AuthGuard selalu memakai jam nyata).
 - **Jam uji B4** hanya di proses API B7 lewat file kontrol (bukan OS, bukan endpoint, bukan Mode demo): berjalan dari
   anchor **2026-12-22 08:12:00 WIB** tepat sebelum submit B7-01; dinaikkan ke **08:30:00 WIB** untuk pembanding sesudah
-  restart (§5). Monitoring tidak punya jam sendiri; `asOf` selalu dikirim API.
+  restart (§6). Monitoring tidak punya jam sendiri; `asOf` selalu dikirim API.
 - Artefak jam campuran yang **diharapkan** dan dicatat: (a) `location_captured_at` = timestamp fix perangkat (jam nyata
   01:09 WIB) sedangkan `checked_in_at` = jam uji 08:12 WIB — server memang tidak membatasi usia lokasi; (b) kartu lokasi
   menampilkan "Diambil 08.12.06 WIB" dari jam tampilan yang disinkronkan ke server, sementara `capturedAt` yang dikirim
@@ -115,7 +115,7 @@ uji kebocoran receipt. Karyawan kelima `B7-005` dibuat lewat UI pada B7-04 (akun
 | B7-08 scope baru saat mati | E2E | galat + retry, tanpa angka palsu | tanggal 21 Des → 503 → "Daftar absensi belum dapat dimuat" + 5 kartu KPI "Coba lagi" tanpa angka; setelah menyala Coba lagi → 200 (checkedIn 4), URL tanggal tetap | PASS |
 | B7-08 Detail absensi saat mati | E2E | galat + retry, metadata tidak palsu | 2×503 (1 retry) → catatan role=alert "Layanan monitoring sedang tidak menjawab. Coba lagi nanti." + Coba lagi; metadata baris tabel tetap, tanpa gambar/placeholder; menyala → Coba lagi → detail & foto 200 | PASS |
 | B7-08 Master & Detail Karyawan saat mati | E2E | B3 tetap, galat Monitoring | Master (B3) 200; Detail Karyawan tanpa cache: identitas tampil, alert "Ringkasan belum dapat dimuat" & "Riwayat absensi belum dapat dimuat" + Coba lagi → setelah menyala 200, alert hilang | PASS |
-| B7-08 stale tanpa peringatan | E2E (observasi) | dicatat | Detail Karyawan dengan cache >30 s + refetch gagal (8×503): data lama tampil **tanpa** alert dan tanpa Coba lagi — pola B6B yang tersisa, dicatat di §9 | INFO |
+| B7-08 stale tanpa peringatan | E2E (observasi) + tinjauan kode | dicatat; tidak tertukar antar karyawan | Detail Karyawan E1 dibuka saat Monitoring hidup (Desember 2026, 16 hari), ditutup, lalu dibuka lagi >30 s saat mati: refetch gagal (8×503) dan data lama tampil **tanpa** alert dan tanpa Coba lagi. Data lama itu milik **karyawan dan bulan yang sama** (identitas `B7-001`, hitungan 16 = Desember E1). Karyawan lain tanpa cache (`B7-005`) pada kondisi yang sama menampilkan alert, bukan data E1. Tinjauan kode `apps/web/src/features/employees/queries.ts`: cache ringkasan berkunci `employeeId + month`, riwayat berkunci `employeeId + filter` dengan placeholder hanya bila `employeeId` dan bulan sama, identitas memakai placeholder hanya bila `id` sama → data antar karyawan atau antar bulan tidak dapat tertukar. Ganti bulan saat mati tidak dieksekusi (menurut kode: alert, atau cache bulan itu sendiri bila pernah dimuat). Keterbatasan yang tersisa hanya notice yang tidak muncul; dicatat di §9 | INFO |
 | B7-08 B3 gagal | `[simulasi]` | galat + retry | fetch `/api/employees` dipaksa 503 di halaman → "Daftar karyawan belum dapat dimuat" + Coba lagi, tetap login; simulasi dicabut → Coba lagi → 200 | PASS (simulasi) |
 
 Ringkasan run skrip (semua FAIL pada run pertama adalah asumsi skrip, bukan defect, dan diverifikasi ulang):
@@ -157,6 +157,8 @@ skrip uji (§5) dan sudah diverifikasi ulang.
 
 1. **Stale tanpa peringatan di Detail Karyawan**: bila ringkasan/riwayat sudah ter-cache (>30 s) lalu refetch gagal, data
    lama tampil tanpa notice/Coba lagi (Monitoring sudah punya notice sejak B6B; Detail absensi dan Master menampilkan galat).
+   Data lama selalu milik karyawan dan bulan yang sama (kunci cache `employeeId + month`; diamati E1/Desember, karyawan lain
+   tanpa cache mendapat alert), jadi bukan defect pertukaran data; yang kurang hanya penanda stale seperti di Monitoring.
 2. **Saran NIK kosong** pada panel Tambah Karyawan untuk pola NIK `B7-00x` (field tetap dapat diisi manual).
 3. **Waktu lokasi di kartu**: "Diambil hh.mm.ss WIB" memakai jam tampilan tersinkron server, sedangkan `capturedAt` yang
    dikirim adalah waktu perangkat; hanya terlihat saat jam perangkat dan server berbeda (jam uji).
