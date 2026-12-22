@@ -27,10 +27,9 @@ jobs:
         working-directory: apps/web
     steps:
       - uses: actions/checkout@v4
-      # Mengaktifkan Pages dengan sumber GitHub Actions bila belum aktif (repo harus public pada paket gratis).
+      # Pages diaktifkan sekali secara manual: Settings → Pages → Source: GitHub Actions.
+      # GITHUB_TOKEN tidak berhak membuat situs Pages, jadi langkah ini hanya membaca konfigurasinya.
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - uses: actions/setup-node@v4
         with:
           node-version: 24
